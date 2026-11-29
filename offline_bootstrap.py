@@ -9,6 +9,12 @@ import Math
 import game
 import gameglobal
 
+# The client loads local scripts with execfile; their imports need the helper
+# directory on sys.path before offline_chips/offline_chip_effects are executed.
+SERVER_DIR = 'I:/hyxd/hyp/_local_server'
+if SERVER_DIR not in sys.path:
+    sys.path.insert(0, SERVER_DIR)
+
 SOURCE = 'I:/hyxd/hyp/_local_server/offline_bootstrap.py'
 LOG = 'I:/hyxd/hyp/_local_server/logs/offline-bootstrap.log'
 SPAWN = (61.0, 60.0, 108.0)
@@ -45,10 +51,71 @@ def retry(delay=1.0):
     BigWorld.callback(delay, run)
 
 
+def ensure_chip_helpers():
+    """Import Claude's helper modules from the local server directory."""
+    try:
+        import offline_chip_profiles
+        import offline_chip_native
+    except ImportError:
+        log('Local chip helpers unavailable: %s' % traceback.format_exc())
+        return False
+    return True
+
+
 def install_lobby(player):
+    ensure_chip_helpers()
     scope = {}
     execfile('I:/hyxd/hyp/_local_server/offline_lobby.py', scope)
     return scope['install'](player, STATE, log)
+
+
+def _chip_data_table(module_name, attr_name):
+    """Read data.<name>.data; import the real submodule when only a package exists."""
+    module = sys.modules.get(module_name)
+    if module is None:
+        try:
+            __import__(module_name)
+        except ImportError:
+            module = None
+        else:
+            module = sys.modules.get(module_name)
+    if module is None:
+        package = sys.modules.get('data')
+        module = getattr(package, attr_name, None) if package is not None else None
+    if isinstance(module, dict):
+        return module
+    return getattr(module, 'data', None) if module is not None else None
+
+
+def cache_native_chip_tables():
+    """Give Claude's native adapter the real dict tables before core.apply."""
+    reverse = _chip_data_table('data.passive_skill_reverse_data',
+                               'passive_skill_reverse_data')
+    flags = _chip_data_table('data.skill_flag_data', 'skill_flag_data')
+    if reverse:
+        STATE['native_passive_skill_reverse_data'] = reverse
+    if flags:
+        STATE['native_skill_flag_data'] = flags
+    return bool(reverse and flags)
+
+
+def install_chip_effects(player):
+    ensure_chip_helpers()
+    cache_native_chip_tables()
+    scope = {}
+    execfile('I:/hyxd/hyp/_local_server/offline_chip_effects.py', scope)
+    scope['install'](player, STATE, log)
+    return scope
+
+
+def reapply_chip_runtime(player):
+    """Single entry for startup/reload/respawn/reset callers."""
+    apply_core = STATE.get('apply_local_chip_loadout')
+    if callable(apply_core):
+        apply_core(player)
+    apply_local = STATE.get('chip_apply_local')
+    if callable(apply_local):
+        apply_local(player)
 
 
 def enable_battle_terrain():
@@ -59,58 +126,171 @@ def enable_battle_terrain():
     BigWorld.setTerrainEnable(True)
 
 
+def dress_local_player(aspect, physique):
+    # Use garments the installed client has loaded for each skeleton.
+    shirt, pants = (84704, 87709) if physique.isFemale() else (84401, 87401)
+    clothes = (('equipShirt', shirt), ('equipPants', pants), ('equipShoes', 88001))
+    changed = False
+    for slot, item_id in clothes:
+        equipped = getattr(aspect, slot)
+        if not equipped or (slot == 'equipPants' and equipped == 87000):
+            setattr(aspect, slot, item_id)
+            changed = True
+    return changed
+
+
+def install_clean_model_prerequisites():
+    """Fallback missing *_big.model paths in MultiPartRes.getPrerequisites so bodyUpdate never stalls."""
+    charres = next((mod for name, mod in sys.modules.items()
+                    if name.lower().endswith('helpers.charres')), None)
+    if charres is None or not hasattr(charres, 'MultiPartRes'):
+        return False
+    mpr_cls = charres.MultiPartRes
+    original = getattr(mpr_cls, '_hypOriginalGetPrerequisites', mpr_cls.getPrerequisites)
+    mpr_cls._hypOriginalGetPrerequisites = original
+    import ResMgr
+
+    def clean_prerequisites(self):
+        prereqs = original(self)
+        if not gameglobal.isOffline or not prereqs:
+            return prereqs
+        cleaned = []
+        for entry in prereqs:
+            if hasattr(entry, 'endswith') and entry.endswith('.model'):
+                if ResMgr.fileExist(entry):
+                    cleaned.append(entry)
+                elif entry.endswith('_big.model'):
+                    fallback = entry[:-10] + '.model'
+                    if ResMgr.fileExist(fallback):
+                        cleaned.append(fallback)
+            else:
+                cleaned.append(entry)
+        return cleaned
+
+    mpr_cls.getPrerequisites = clean_prerequisites
+    return True
+
+
+def strip_conflicting_naked_parts(player):
+    """Immediately detach stale naked submodels that conflict with equipped clothing."""
+    model = getattr(player, 'model', None)
+    aspect = getattr(player, 'battleAspect', None)
+    if model is None or aspect is None:
+        return False
+    sources = getattr(model, 'sources', ()) or ()
+    if not sources:
+        return False
+    checks = (
+        (getattr(aspect, 'equipPants', 0), '_leg.model'),
+        (getattr(aspect, 'equipShirt', 0) or getattr(aspect, 'equipJacket', 0), '_body.model'),
+        (getattr(aspect, 'equipShoes', 0), '_foot.model'),
+        (getattr(aspect, 'equipHands', 0), '_hand.model'),
+        (getattr(aspect, 'equipHead', 0), '_hair.model'),
+    )
+    removed = False
+    del_sub = getattr(model, 'delSubModel', None)
+    for equipped, suffix in checks:
+        if not equipped:
+            continue
+        for src in list(sources):
+            if hasattr(src, 'endswith') and src.endswith(suffix):
+                if callable(del_sub):
+                    try:
+                        del_sub(src)
+                        removed = True
+                    except Exception:
+                        pass
+                else:
+                    removed = True
+    return removed
+
+
+def has_conflicting_naked_parts(player):
+    """Detect stale naked body/leg/foot/hand/hair submodels left behind by incremental bodyPartsUpdate."""
+    model = getattr(player, 'model', None)
+    aspect = getattr(player, 'battleAspect', None)
+    if model is None or aspect is None:
+        return False
+    sources = getattr(model, 'sources', ()) or ()
+    if not sources:
+        return False
+    checks = (
+        (getattr(aspect, 'equipPants', 0), '_leg.model'),
+        (getattr(aspect, 'equipShirt', 0) or getattr(aspect, 'equipJacket', 0), '_body.model'),
+        (getattr(aspect, 'equipShoes', 0), '_foot.model'),
+        (getattr(aspect, 'equipHands', 0), '_hand.model'),
+        (getattr(aspect, 'equipHead', 0), '_hair.model'),
+    )
+    for equipped, suffix in checks:
+        if equipped and any(hasattr(src, 'endswith') and src.endswith(suffix) for src in sources):
+            return True
+    return False
+
+
 def bind_model(player):
+    model = getattr(player, 'model', None)
+    if model is None:
+        return
+    servo = STATE.get('pose_servo')
+    if servo is not None and servo in model.motors:
+        model.delMotor(servo)
     on_vehicle = player.isOnVehicle()
     on_plane = player.isOnPlane()
-    if player.inParachuting() or on_vehicle or on_plane:
-        servo = STATE.get('pose_servo')
-        if servo is not None and servo in player.model.motors:
-            player.model.delMotor(servo)
-        if not on_vehicle and not on_plane:
-            player.model.position = player.position
-        return
+    hand_climbing = getattr(getattr(player, 'moveState', None), 'isClimbState', False)
     climbing = getattr(player, 'climbCode', '') or (player.physics is not None and player.physics.isClimbing)
-    if climbing:
-        servo = STATE.get('pose_servo')
-        if servo is not None and servo in player.model.motors:
-            player.model.delMotor(servo)
-        heading = STATE.get('climb_heading', player.yaw)
-        transform = STATE.get('render_transform')
-        if transform is not None:
-            transform.setRotateY(heading)
-            transform.translation = player.position
-        # Native actionPromoteCallback changes matcherCoupled while animation
-        # root motion runs. Do not overwrite that decision each frame.
-        player.model.yaw = heading
+    if player.inParachuting() or on_vehicle or on_plane or hand_climbing or climbing:
+        STATE['bound_model'] = None
+        if climbing and not hand_climbing:
+            heading = STATE.get('climb_heading', player.yaw)
+            model.yaw = heading
         return
-    if 'render_transform' not in STATE:
-        STATE['render_transform'] = Math.Matrix()
-    transform = STATE['render_transform']
-    transform.setRotateY(BigWorld.dcursor().yaw)
-    transform.translation = player.position
-    if player.model.motors and STATE.get('bound_model') is not player.model:
-        matcher = player.model.motors[0]
-        matcher.target = transform
-        # Keep original animation; local entities have no server transform stream.
-        matcher.matchActionOnly = True
-        matcher.matcherCoupled = False
-        matcher.enableYaw = False
-        STATE['bound_model'] = player.model
-    if STATE.get('pose_servo_model') is not player.model:
-        servo = BigWorld.Servo(transform)
-        STATE['pose_servo'] = servo
-        STATE['pose_servo_model'] = player.model
-        log('Created native model pose motor')
-    servo = STATE['pose_servo']
-    if servo not in player.model.motors:
-        player.model.addMotor(servo)
-    player.model.position = player.position
-    player.model.yaw = BigWorld.dcursor().yaw
-    if player.model.motors:
-        matcher = player.model.motors[0]
-        matcher.enableYaw = False
-        matcher.matchActionOnly = True
-        matcher.matcherCoupled = False
+    # Strip any stale naked leg/body/foot submodels underneath clothes immediately
+    # and trigger a clean bodyUpdate() if any remain.
+    if has_conflicting_naked_parts(player):
+        strip_conflicting_naked_parts(player)
+        ms = getattr(player, 'modelServer', None)
+        if (ms is not None and getattr(ms, 'bodyUpdateStatus', 0) == 0
+                and time.time() - STATE.get('body_clean_rebuild_at', 0.0) > 3.0):
+            STATE['body_clean_rebuild_at'] = time.time()
+            try:
+                ms.bodyUpdateStatus = 0
+                ms.bodyUpdate()
+                log('Rebuilding player body model to strip conflicting naked parts')
+            except Exception:
+                pass
+    # Let native PlayerAvatarFilter + ActionMatcher drive smooth footsteps,
+    # upper/lower body twist, run banking, and turn-in-place without a rigid Servo.
+    if STATE.get('bound_model') is not model:
+        matcher = getattr(player, 'am', None)
+        if matcher is None and model.motors:
+            matcher = model.motors[0]
+        if matcher is not None:
+            try:
+                matcher.target = None
+            except Exception:
+                pass
+            if hasattr(matcher, 'enableYaw'):
+                matcher.enableYaw = True
+            if hasattr(matcher, 'matchActionOnly'):
+                matcher.matchActionOnly = False
+            if hasattr(matcher, 'matcherCoupled'):
+                matcher.matcherCoupled = True
+            if hasattr(matcher, 'applyMoveSmooth'):
+                matcher.applyMoveSmooth = True
+            if hasattr(matcher, 'applyRunRoll'):
+                matcher.applyRunRoll = True
+        if hasattr(player, 'resetTwistSpeed'):
+            try:
+                player.resetTwistSpeed()
+            except Exception:
+                pass
+        if hasattr(player, 'setEnableDirSmooth'):
+            try:
+                player.setEnableDirSmooth(True)
+            except Exception:
+                pass
+        STATE['bound_model'] = model
+        log('Restored native ActionMatcher smooth locomotion')
 
 
 def run():
@@ -126,6 +306,7 @@ def run():
             return
         gameglobal.isOffline = True
         BigWorld.enableOfflineFocus(False)
+        install_clean_model_prerequisites()
         player = BigWorld.player()
         in_lobby = STATE.get('lobby_active', False)
         if player is None:
@@ -142,6 +323,7 @@ def run():
                 log('Loaded original hukou map into space %r' % space)
             info = game.getOfflineAvatarInfo()
             info.update(hp=100, maxHp=100, avatarStatus=5)
+            dress_local_player(info['battleAspect'], info['physique'])
             player_id = BigWorld.createEntity('Avatar', space, 0, Math.Vector3(*SPAWN), Math.Vector3(0, 0, 0), info)
             BigWorld.player(BigWorld.entities.get(player_id))
             player = BigWorld.player()
@@ -150,11 +332,13 @@ def run():
             player.onBecomePlayer()
         if player.physics is None:
             player.enterWorld()
-        BigWorld.camera().spaceID = player.spaceID
-        BigWorld.darkWorld(False)
-        enable_battle_terrain()
-        BigWorld.setFloraEnable(True)
-        BigWorld.worldDrawEnabled(not STATE.get('lobby_background_visible', False))
+        if STATE.get('battle_renderer_space') != player.spaceID:
+            BigWorld.camera().spaceID = player.spaceID
+            BigWorld.darkWorld(False)
+            enable_battle_terrain()
+            BigWorld.setFloraEnable(True)
+            BigWorld.worldDrawEnabled(True)
+            STATE['battle_renderer_space'] = player.spaceID
         sources = getattr(player.model, 'sources', ()) if player.model else ()
         if not sources or sources == ('effect/dummy/effectdummy.model',):
             if time.time() - STATE.get('body_retry_at', 0) > 10:
@@ -164,6 +348,8 @@ def run():
             stage('Waiting for original body model')
             retry()
             return
+        if dress_local_player(player.battleAspect, player.physique):
+            player.set_battleAspect(None)
         if not STATE.get('health_initialized'):
             old_max_hp = getattr(player, 'maxHp', 0)
             old_hp = getattr(player, 'hp', 0)
@@ -227,6 +413,10 @@ def run():
         combat_scope = {}
         execfile('I:/hyxd/hyp/_local_server/offline_combat.py', combat_scope)
         combat_scope['install'](player, STATE, log)
+        # Effects must bind callbacks before world install so pickup, weapon,
+        # trap and footstep hooks call real consumers.  Native table caching
+        # also happens here, before lobby registers core native apply.
+        install_chip_effects(player)
         world_scope = {}
         execfile('I:/hyxd/hyp/_local_server/offline_world.py', world_scope)
         world_scope['install'](player, STATE, log)
@@ -241,6 +431,7 @@ def run():
         execfile('I:/hyxd/hyp/_local_server/offline_round.py', round_scope)
         round_scope['install'](player, STATE, log)
         show_lobby = install_lobby(player)
+        reapply_chip_runtime(player)
         if not STATE.get('lobby_visited'):
             def open_initial_lobby():
                 if not current() or BigWorld.player() is not player or STATE.get('lobby_visited'):

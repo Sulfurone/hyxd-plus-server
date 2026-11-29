@@ -1,0 +1,610 @@
+{
+  "items": {
+    "3004": {
+      "nameChs": "侦察犬",
+      "nameStoreChs": "侦察犬",
+      "namePickupChs": "侦察犬"
+    },
+    "3005": {
+      "nameChs": "敏锐猫耳",
+      "nameStoreChs": "敏锐猫耳",
+      "namePickupChs": "敏锐猫耳"
+    },
+    "3006": {
+      "nameChs": "灵敏快手",
+      "nameStoreChs": "灵敏快手",
+      "namePickupChs": "灵敏快手"
+    },
+    "3007": {
+      "nameChs": "铁人",
+      "nameStoreChs": "铁人",
+      "namePickupChs": "铁人"
+    },
+    "3008": {
+      "nameChs": "无畏战甲",
+      "nameStoreChs": "无畏战甲",
+      "namePickupChs": "无畏战甲"
+    },
+    "3009": {
+      "nameChs": "克隆武器",
+      "nameStoreChs": "克隆武器",
+      "namePickupChs": "克隆武器"
+    },
+    "3010": {
+      "nameChs": "鹰眼",
+      "nameStoreChs": "鹰眼",
+      "namePickupChs": "鹰眼"
+    },
+    "3011": {
+      "nameChs": "响尾蛇",
+      "nameStoreChs": "响尾蛇",
+      "namePickupChs": "响尾蛇"
+    },
+    "3012": {
+      "nameChs": "疾奔",
+      "nameStoreChs": "疾奔",
+      "namePickupChs": "疾奔"
+    },
+    "3013": {
+      "nameChs": "爆炸狂人",
+      "nameStoreChs": "爆炸狂人",
+      "namePickupChs": "爆炸狂人"
+    },
+    "3014": {
+      "nameChs": "独行刀客",
+      "nameStoreChs": "独行刀客",
+      "namePickupChs": "独行刀客"
+    },
+    "3015": {
+      "nameChs": "斥候尖兵",
+      "nameStoreChs": "斥候尖兵",
+      "namePickupChs": "斥候尖兵"
+    },
+    "3016": {
+      "nameChs": "猎人面罩",
+      "nameStoreChs": "猎人面罩",
+      "namePickupChs": "猎人面罩"
+    },
+    "3017": {
+      "nameChs": "追踪大师",
+      "nameStoreChs": "追踪大师",
+      "namePickupChs": "追踪大师"
+    },
+    "3018": {
+      "nameChs": "潜行大师",
+      "nameStoreChs": "潜行大师",
+      "namePickupChs": "潜行大师"
+    },
+    "3019": {
+      "nameChs": "困兽犹斗",
+      "nameStoreChs": "困兽犹斗",
+      "namePickupChs": "困兽犹斗"
+    },
+    "3020": {
+      "nameChs": "火力全开",
+      "nameStoreChs": "火力全开",
+      "namePickupChs": "火力全开"
+    },
+    "3305": {
+      "nameChs": "敏锐猫耳",
+      "nameStoreChs": "敏锐猫耳",
+      "namePickupChs": "敏锐猫耳"
+    },
+    "3307": {
+      "nameChs": "铁人",
+      "nameStoreChs": "铁人",
+      "namePickupChs": "铁人"
+    }
+  },
+  "levelRows": {
+    "(3004, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10026
+      ],
+      "tipDesc": "在小地图上显示被你子弹击中的敌人的位置12秒\n",
+      "desc": "在小地图上显示被你子弹击中的敌人的位置12秒\n"
+    },
+    "(3004, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10026
+      ],
+      "tipDesc": "在小地图上显示被你子弹击中的敌人的位置12秒\n在小地图上显示被你造成爆炸伤害的敌人的位置12秒\n",
+      "desc": "在小地图上显示被你子弹击中的敌人的位置12秒\n在小地图上显示被你造成爆炸伤害的敌人的位置12秒\n"
+    },
+    "(3004, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10026
+      ],
+      "tipDesc": "在小地图上显示被你子弹击中的敌人的位置18秒\n在小地图上显示被你造成爆炸伤害的敌人的位置18秒\n",
+      "desc": "在小地图上显示被你子弹击中的敌人的位置18秒\n在小地图上显示被你造成爆炸伤害的敌人的位置18秒\n"
+    },
+    "(3005, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10027
+      ],
+      "tipDesc": "放大敌人脚步声,有效范围10米\n图标显示音源方位和对应类型提示\n",
+      "desc": "放大敌人脚步声,有效范围10米\n图标显示音源方位和对应类型提示\n"
+    },
+    "(3005, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10027
+      ],
+      "tipDesc": "放大敌人脚步声,有效范围20米\n图标显示音源方位和对应类型提示\n",
+      "desc": "放大敌人脚步声,有效范围20米\n图标显示音源方位和对应类型提示\n"
+    },
+    "(3005, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10027
+      ],
+      "tipDesc": "放大敌人脚步声,有效范围30米\n图标显示音源方位和对应类型提示\n",
+      "desc": "放大敌人脚步声,有效范围30米\n图标显示音源方位和对应类型提示\n"
+    },
+    "(3006, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10028
+      ],
+      "tipDesc": "装弹速度提升40%\n使用药品/饮品速度加快30%\n",
+      "desc": "装弹速度提升40%\n使用药品/饮品速度加快30%\n"
+    },
+    "(3006, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10028
+      ],
+      "tipDesc": "装弹速度提升50%\n切换战术装备速度提升30%\n使用药品/饮品速度加快30%\n救助队友速度加快20%\n",
+      "desc": "装弹速度提升50%\n切换战术装备速度提升30%\n使用药品/饮品速度加快30%\n救助队友速度加快20%\n"
+    },
+    "(3006, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10028
+      ],
+      "tipDesc": "装弹速度提升60%\n切换战术装备速度提升50%\n使用药品/饮品速度加快50%\n救助队友速度加快50%\n",
+      "desc": "装弹速度提升60%\n切换战术装备速度提升50%\n使用药品/饮品速度加快50%\n救助队友速度加快50%\n"
+    },
+    "(3007, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10029
+      ],
+      "tipDesc": "提升潜水/射击/奔跑屏息持续时间50%\n",
+      "desc": "提升潜水/射击/奔跑屏息持续时间50%\n"
+    },
+    "(3007, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10029
+      ],
+      "tipDesc": "提升潜水/射击/奔跑屏息持续时间80%\n提升潜水/射击/奔跑屏息恢复速度30%\n",
+      "desc": "提升潜水/射击/奔跑屏息持续时间80%\n提升潜水/射击/奔跑屏息恢复速度30%\n"
+    },
+    "(3007, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10029
+      ],
+      "tipDesc": "提升潜水/射击/奔跑屏息持续时间100%\n提升潜水/射击/奔跑屏息恢复速度60%\n换弹时不减移动速度\n",
+      "desc": "提升潜水/射击/奔跑屏息持续时间100%\n提升潜水/射击/奔跑屏息恢复速度60%\n换弹时不减移动速度\n"
+    },
+    "(3008, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10030
+      ],
+      "tipDesc": "减少受到敌方爆炸伤害45%\n",
+      "desc": "减少受到敌方爆炸伤害45%\n"
+    },
+    "(3008, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10030
+      ],
+      "tipDesc": "减少受到敌方爆炸伤害50%\n玩家初始负重增加50\n",
+      "desc": "减少受到敌方爆炸伤害50%\n玩家初始负重增加50\n"
+    },
+    "(3008, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10030
+      ],
+      "tipDesc": "减少受到敌方爆炸伤害60%\n玩家初始负重增加80\n",
+      "desc": "减少受到敌方爆炸伤害60%\n玩家初始负重增加80\n"
+    },
+    "(3009, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10031
+      ],
+      "tipDesc": "拾取单手武器后,会复制变成双持武器,子弹总数不变\n减少玩家受到敌方子弹伤害6%\n",
+      "desc": "拾取单手武器后,会复制变成双持武器,子弹总数不变\n减少玩家受到敌方子弹伤害6%\n"
+    },
+    "(3009, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10031
+      ],
+      "tipDesc": "拾取单手武器后,会复制变成双持武器,子弹总数不变\n减少双持武器散射和后坐力10%\n减少玩家受到敌方子弹伤害12%\n",
+      "desc": "拾取单手武器后,会复制变成双持武器,子弹总数不变\n减少双持武器散射和后坐力10%\n减少玩家受到敌方子弹伤害12%\n"
+    },
+    "(3009, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10031
+      ],
+      "tipDesc": "拾取单手武器后,会复制变成双持武器,子弹总数不变\n减少双持武器散射和后坐力20%\n减少玩家受到敌方子弹伤害20%\n",
+      "desc": "拾取单手武器后,会复制变成双持武器,子弹总数不变\n减少双持武器散射和后坐力20%\n减少玩家受到敌方子弹伤害20%\n"
+    },
+    "(3010, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10032
+      ],
+      "tipDesc": "武器射击散布减少15%\n",
+      "desc": "武器射击散布减少15%\n"
+    },
+    "(3010, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10032
+      ],
+      "tipDesc": "武器射击散布减少15%\n瞄准速度提升40%\n",
+      "desc": "武器射击散布减少15%\n瞄准速度提升40%\n"
+    },
+    "(3010, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10032
+      ],
+      "tipDesc": "武器射击散布减少20%\n瞄准速度提升100%\n",
+      "desc": "武器射击散布减少20%\n瞄准速度提升100%\n"
+    },
+    "(3011, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10033
+      ],
+      "tipDesc": "免疫雷达侦测\n敌人击中你后无准星反馈提示\n",
+      "desc": "免疫雷达侦测\n敌人击中你后无准星反馈提示\n"
+    },
+    "(3011, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10033
+      ],
+      "tipDesc": "免疫雷达侦测\n敌人击中你后无准星反馈提示\n免疫热能成像侦测\n",
+      "desc": "免疫雷达侦测\n敌人击中你后无准星反馈提示\n免疫热能成像侦测\n"
+    },
+    "(3011, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10033
+      ],
+      "tipDesc": "免疫热能成像侦测\n敌人击中你后无准星反馈提示\n免疫雷达侦测\n加快爬行速度50%\n",
+      "desc": "免疫热能成像侦测\n敌人击中你后无准星反馈提示\n免疫雷达侦测\n加快爬行速度50%\n"
+    },
+    "(3012, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10034
+      ],
+      "tipDesc": "移动速度增加7%\n",
+      "desc": "移动速度增加7%\n"
+    },
+    "(3012, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10034
+      ],
+      "tipDesc": "移动速度增加9%\n高处坠落减伤50%\n",
+      "desc": "移动速度增加9%\n高处坠落减伤50%\n"
+    },
+    "(3012, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10034
+      ],
+      "tipDesc": "移动速度增加12%\n高处坠落无伤害\n",
+      "desc": "移动速度增加12%\n高处坠落无伤害\n"
+    },
+    "(3013, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10035
+      ],
+      "tipDesc": "提升爆炸物伤害威力25%\n",
+      "desc": "提升爆炸物伤害威力25%\n"
+    },
+    "(3013, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10035
+      ],
+      "tipDesc": "提升爆炸物伤害威力30%\n减少爆炸伤害衰减10%\n",
+      "desc": "提升爆炸物伤害威力30%\n减少爆炸伤害衰减10%\n"
+    },
+    "(3013, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10035
+      ],
+      "tipDesc": "提升爆炸物伤害威力40%\n减少爆炸伤害衰减15%\n",
+      "desc": "提升爆炸物伤害威力40%\n减少爆炸伤害衰减15%\n"
+    },
+    "(3014, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10036
+      ],
+      "tipDesc": "冷兵器获得冲锋刺杀效果\n减少受到的子弹伤害5%\n",
+      "desc": "冷兵器获得冲锋刺杀效果\n减少受到的子弹伤害5%\n"
+    },
+    "(3014, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10036
+      ],
+      "tipDesc": "冷兵器获得冲锋刺杀效果\n减少冷兵器攻击间隔20%\n减少受到的子弹伤害10%\n",
+      "desc": "冷兵器获得冲锋刺杀效果\n减少冷兵器攻击间隔20%\n减少受到的子弹伤害10%\n"
+    },
+    "(3014, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10036
+      ],
+      "tipDesc": "冷兵器获得冲锋刺杀效果\n减少冷兵器攻击间隔30%\n减少受到的子弹伤害15%\n",
+      "desc": "冷兵器获得冲锋刺杀效果\n减少冷兵器攻击间隔30%\n减少受到的子弹伤害15%\n"
+    },
+    "(3015, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10037
+      ],
+      "tipDesc": "检测半径6米附近敌方的地雷/C4/等陷阱\n",
+      "desc": "检测半径6米附近敌方的地雷/C4/等陷阱\n"
+    },
+    "(3015, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10037
+      ],
+      "tipDesc": "半径30米内的敌人小地图变成雪花屏\n检测半径6米附近敌方的地雷/C4/等陷阱\n",
+      "desc": "半径30米内的敌人小地图变成雪花屏\n检测半径6米附近敌方的地雷/C4/等陷阱\n"
+    },
+    "(3015, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10037
+      ],
+      "tipDesc": "半径60米内的敌人小地图变成雪花屏\n检测半径12米附近敌方的地雷/C4/等陷阱\n",
+      "desc": "半径60米内的敌人小地图变成雪花屏\n检测半径12米附近敌方的地雷/C4/等陷阱\n"
+    },
+    "(3016, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10038
+      ],
+      "tipDesc": "减少闪光弹和震爆弹影响时间30%\n",
+      "desc": "减少闪光弹和震爆弹影响时间30%\n"
+    },
+    "(3016, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10038
+      ],
+      "tipDesc": "减少闪光弹和震爆弹影响时间50%\n在小地图上显示投掷的敌人的位置4秒\n",
+      "desc": "减少闪光弹和震爆弹影响时间50%\n在小地图上显示投掷的敌人的位置4秒\n"
+    },
+    "(3016, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10038
+      ],
+      "tipDesc": "免疫闪光弹和震爆弹\n在小地图上显示投掷的敌人的位置6秒\n",
+      "desc": "免疫闪光弹和震爆弹\n在小地图上显示投掷的敌人的位置6秒\n"
+    },
+    "(3017, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10039
+      ],
+      "tipDesc": "武器瞄准时移动速度加快100%\n",
+      "desc": "武器瞄准时移动速度加快100%\n"
+    },
+    "(3017, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10039
+      ],
+      "tipDesc": "武器瞄准时移动速度加快135%\n敌方地雷触发延迟2秒\n降低武器水平后坐力7%\n",
+      "desc": "武器瞄准时移动速度加快135%\n敌方地雷触发延迟2秒\n降低武器水平后坐力7%\n"
+    },
+    "(3017, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10039
+      ],
+      "tipDesc": "武器瞄准时移动速度加快170%\n敌方地雷触发延迟3秒\n降低武器水平后坐力10%\n",
+      "desc": "武器瞄准时移动速度加快170%\n敌方地雷触发延迟3秒\n降低武器水平后坐力10%\n"
+    },
+    "(3018, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10040
+      ],
+      "tipDesc": "减低行走/跑步/跳跃时声音75%\n",
+      "desc": "减低行走/跑步/跳跃时声音75%\n"
+    },
+    "(3018, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10040
+      ],
+      "tipDesc": "减低行走/跑步/跳跃时声音75%\n无法被心跳侦测仪侦测到\n",
+      "desc": "减低行走/跑步/跳跃时声音75%\n无法被心跳侦测仪侦测到\n"
+    },
+    "(3018, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10040
+      ],
+      "tipDesc": "行走/跑步/跳跃时完全无声\n无法被心跳侦测仪侦测到\n",
+      "desc": "行走/跑步/跳跃时完全无声\n无法被心跳侦测仪侦测到\n"
+    },
+    "(3019, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10041
+      ],
+      "tipDesc": "小队模式下,被击倒后可使用单手枪械反击",
+      "desc": "小队模式下,被击倒后可使用单手枪械反击"
+    },
+    "(3019, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10041
+      ],
+      "tipDesc": "小队模式下,被击倒后可使用单手枪械反击,武器伤害提高10%\n倒地时间延长30%\n倒地时可以换弹\n",
+      "desc": "小队模式下,被击倒后可使用单手枪械反击,武器伤害提高10%\n倒地时间延长30%\n倒地时可以换弹\n"
+    },
+    "(3019, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10041
+      ],
+      "tipDesc": "小队模式下,被击倒后可使用单手枪械反击,武器伤害提高20%\n倒地时间延长50%\n倒地时可以换弹\n",
+      "desc": "小队模式下,被击倒后可使用单手枪械反击,武器伤害提高20%\n倒地时间延长50%\n倒地时可以换弹\n"
+    },
+    "(3020, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10042
+      ],
+      "tipDesc": "增加子弹伤害6%\n",
+      "desc": "增加子弹伤害6%\n"
+    },
+    "(3020, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10042
+      ],
+      "tipDesc": "增加子弹伤害6%\n增加子弹对载具额外伤害15%\n",
+      "desc": "增加子弹伤害6%\n增加子弹对载具额外伤害15%\n"
+    },
+    "(3020, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10042
+      ],
+      "tipDesc": "增加子弹伤害10%\n增加子弹对载具额外伤害20%\n",
+      "desc": "增加子弹伤害10%\n增加子弹对载具额外伤害20%\n"
+    },
+    "(3305, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10027
+      ],
+      "tipDesc": "放大敌人脚步声,有效范围10米\n图标显示音源方位和对应类型提示\n",
+      "desc": "放大敌人脚步声,有效范围10米\n图标显示音源方位和对应类型提示\n"
+    },
+    "(3305, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10027
+      ],
+      "tipDesc": "放大敌人脚步声,有效范围20米\n图标显示音源方位和对应类型提示\n",
+      "desc": "放大敌人脚步声,有效范围20米\n图标显示音源方位和对应类型提示\n"
+    },
+    "(3305, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10027
+      ],
+      "tipDesc": "放大敌人脚步声,有效范围30米\n图标显示音源方位和对应类型提示\n",
+      "desc": "放大敌人脚步声,有效范围30米\n图标显示音源方位和对应类型提示\n"
+    },
+    "(3307, 1)": {
+      "upgradeNeedCash": 5000,
+      "skillIds": [
+        10029
+      ],
+      "tipDesc": "提升潜水/射击/奔跑屏息持续时间50%\n",
+      "desc": "提升潜水/射击/奔跑屏息持续时间50%\n"
+    },
+    "(3307, 2)": {
+      "upgradeNeedCash": 8000,
+      "skillIds": [
+        10029
+      ],
+      "tipDesc": "提升潜水/射击/奔跑屏息持续时间80%\n提升潜水/射击/奔跑屏息恢复速度30%\n",
+      "desc": "提升潜水/射击/奔跑屏息持续时间80%\n提升潜水/射击/奔跑屏息恢复速度30%\n"
+    },
+    "(3307, 3)": {
+      "upgradeNeedCash": 999999,
+      "skillIds": [
+        10029
+      ],
+      "tipDesc": "提升潜水/射击/奔跑屏息持续时间100%\n提升潜水/射击/奔跑屏息恢复速度60%\n换弹时不减移动速度\n",
+      "desc": "提升潜水/射击/奔跑屏息持续时间100%\n提升潜水/射击/奔跑屏息恢复速度60%\n换弹时不减移动速度\n"
+    }
+  },
+  "movementFunction": {
+    "arguments": [
+      "self"
+    ],
+    "names": [
+      "player",
+      "isOnSurfaceWater",
+      "canSwim",
+      "forwardMagnitude",
+      "swimFwdSpeed",
+      "speedMultiplier",
+      "swimBwdSpeed",
+      "moveState",
+      "isCrawlState",
+      "crawlingFwdSpeed",
+      "crawlingBackSpeed",
+      "isDyingState",
+      "dyingFwdSpeed",
+      "dyingBackSpeed",
+      "isDragState",
+      "dragBwdSpeed",
+      "isCrouchState",
+      "accState",
+      "isAccSlow",
+      "equipState",
+      "isIronSightState",
+      "leanState",
+      "isLeftState",
+      "isRightState",
+      "crouchWalkFwdSpeed",
+      "crouchWalkBackSpeed",
+      "isAccFast",
+      "crouchSprintFwdSpeed",
+      "crouchSprintBackSpeed",
+      "crouchRunFwdSpeed",
+      "crouchRunBackSpeed",
+      "walkFwdSpeed",
+      "walkBackSpeed",
+      "isAutoMoving",
+      "sprintAutoFwdSpeed",
+      "sprintFwdSpeed",
+      "sprintBackSpeed",
+      "runFwdSpeed",
+      "_moveleft",
+      "_moveright",
+      "isRelaxState",
+      "relaxRunLRSpeed",
+      "runBackSpeed",
+      "getSpeedRatioByActiveWeapon",
+      "getSpeedRatioByEquipWeapon",
+      "getSpeedAddedByState"
+    ]
+  }
+}

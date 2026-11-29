@@ -1,0 +1,631 @@
+{
+ "3004,1": {
+  "bullet_mark_seconds": 12.0,
+  "desc": "在小地图上显示被你子弹击中的敌人的位置12秒\n",
+  "item_id": 3004,
+  "level": 1,
+  "name": "侦察犬",
+  "skill_ids": [
+   10026
+  ]
+ },
+ "3004,2": {
+  "bullet_mark_seconds": 12.0,
+  "desc": "在小地图上显示被你子弹击中的敌人的位置12秒\n在小地图上显示被你造成爆炸伤害的敌人的位置12秒\n",
+  "explosion_mark_seconds": 12.0,
+  "item_id": 3004,
+  "level": 2,
+  "name": "侦察犬",
+  "skill_ids": [
+   10026
+  ]
+ },
+ "3004,3": {
+  "bullet_mark_seconds": 18.0,
+  "desc": "在小地图上显示被你子弹击中的敌人的位置18秒\n在小地图上显示被你造成爆炸伤害的敌人的位置18秒\n",
+  "explosion_mark_seconds": 18.0,
+  "item_id": 3004,
+  "level": 3,
+  "name": "侦察犬",
+  "skill_ids": [
+   10026
+  ]
+ },
+ "3005,1": {
+  "desc": "放大敌人脚步声,有效范围10米\n图标显示音源方位和对应类型提示\n",
+  "hearing_range": 10.0,
+  "item_id": 3005,
+  "level": 1,
+  "name": "敏锐猫耳",
+  "skill_ids": [
+   10027
+  ]
+ },
+ "3005,2": {
+  "desc": "放大敌人脚步声,有效范围20米\n图标显示音源方位和对应类型提示\n",
+  "hearing_range": 20.0,
+  "item_id": 3005,
+  "level": 2,
+  "name": "敏锐猫耳",
+  "skill_ids": [
+   10027
+  ]
+ },
+ "3005,3": {
+  "desc": "放大敌人脚步声,有效范围30米\n图标显示音源方位和对应类型提示\n",
+  "hearing_range": 30.0,
+  "item_id": 3005,
+  "level": 3,
+  "name": "敏锐猫耳",
+  "skill_ids": [
+   10027
+  ]
+ },
+ "3006,1": {
+  "desc": "装弹速度提升40%\n使用药品/饮品速度加快30%\n",
+  "item_id": 3006,
+  "level": 1,
+  "medicine_speed": 0.3,
+  "name": "灵敏快手",
+  "reload_speed": 0.4,
+  "skill_ids": [
+   10028
+  ]
+ },
+ "3006,2": {
+  "desc": "装弹速度提升50%\n切换战术装备速度提升30%\n使用药品/饮品速度加快30%\n救助队友速度加快20%\n",
+  "equipment_speed": 0.3,
+  "item_id": 3006,
+  "level": 2,
+  "medicine_speed": 0.3,
+  "name": "灵敏快手",
+  "reload_speed": 0.5,
+  "revive_speed": 0.2,
+  "skill_ids": [
+   10028
+  ]
+ },
+ "3006,3": {
+  "desc": "装弹速度提升60%\n切换战术装备速度提升50%\n使用药品/饮品速度加快50%\n救助队友速度加快50%\n",
+  "equipment_speed": 0.5,
+  "item_id": 3006,
+  "level": 3,
+  "medicine_speed": 0.5,
+  "name": "灵敏快手",
+  "reload_speed": 0.6,
+  "revive_speed": 0.5,
+  "skill_ids": [
+   10028
+  ]
+ },
+ "3007,1": {
+  "breath_duration": 0.5,
+  "desc": "提升潜水/射击/奔跑屏息持续时间50%\n",
+  "item_id": 3007,
+  "level": 1,
+  "name": "铁人",
+  "skill_ids": [
+   10029
+  ]
+ },
+ "3007,2": {
+  "breath_duration": 0.8,
+  "breath_recovery": 0.3,
+  "desc": "提升潜水/射击/奔跑屏息持续时间80%\n提升潜水/射击/奔跑屏息恢复速度30%\n",
+  "item_id": 3007,
+  "level": 2,
+  "name": "铁人",
+  "skill_ids": [
+   10029
+  ]
+ },
+ "3007,3": {
+  "breath_duration": 1.0,
+  "breath_recovery": 0.6,
+  "desc": "提升潜水/射击/奔跑屏息持续时间100%\n提升潜水/射击/奔跑屏息恢复速度60%\n换弹时不减移动速度\n",
+  "item_id": 3007,
+  "level": 3,
+  "name": "铁人",
+  "reload_no_slow": true,
+  "skill_ids": [
+   10029
+  ]
+ },
+ "3008,1": {
+  "desc": "减少受到敌方爆炸伤害45%\n",
+  "explosion_reduction": 0.45,
+  "item_id": 3008,
+  "level": 1,
+  "name": "无畏战甲",
+  "skill_ids": [
+   10030
+  ]
+ },
+ "3008,2": {
+  "carry_capacity": 50.0,
+  "desc": "减少受到敌方爆炸伤害50%\n玩家初始负重增加50\n",
+  "explosion_reduction": 0.5,
+  "item_id": 3008,
+  "level": 2,
+  "name": "无畏战甲",
+  "skill_ids": [
+   10030
+  ]
+ },
+ "3008,3": {
+  "carry_capacity": 80.0,
+  "desc": "减少受到敌方爆炸伤害60%\n玩家初始负重增加80\n",
+  "explosion_reduction": 0.6,
+  "item_id": 3008,
+  "level": 3,
+  "name": "无畏战甲",
+  "skill_ids": [
+   10030
+  ]
+ },
+ "3009,1": {
+  "bullet_reduction": 0.06,
+  "desc": "拾取单手武器后,会复制变成双持武器,子弹总数不变\n减少玩家受到敌方子弹伤害6%\n",
+  "dual_wield": true,
+  "item_id": 3009,
+  "level": 1,
+  "name": "克隆武器",
+  "skill_ids": [
+   10031
+  ]
+ },
+ "3009,2": {
+  "bullet_reduction": 0.12,
+  "desc": "拾取单手武器后,会复制变成双持武器,子弹总数不变\n减少双持武器散射和后坐力10%\n减少玩家受到敌方子弹伤害12%\n",
+  "dual_recoil": 0.1,
+  "dual_spread": 0.1,
+  "dual_wield": true,
+  "item_id": 3009,
+  "level": 2,
+  "name": "克隆武器",
+  "skill_ids": [
+   10031
+  ]
+ },
+ "3009,3": {
+  "bullet_reduction": 0.2,
+  "desc": "拾取单手武器后,会复制变成双持武器,子弹总数不变\n减少双持武器散射和后坐力20%\n减少玩家受到敌方子弹伤害20%\n",
+  "dual_recoil": 0.2,
+  "dual_spread": 0.2,
+  "dual_wield": true,
+  "item_id": 3009,
+  "level": 3,
+  "name": "克隆武器",
+  "skill_ids": [
+   10031
+  ]
+ },
+ "3010,1": {
+  "desc": "武器射击散布减少15%\n",
+  "item_id": 3010,
+  "level": 1,
+  "name": "鹰眼",
+  "skill_ids": [
+   10032
+  ],
+  "spread_reduction": 0.15
+ },
+ "3010,2": {
+  "aim_speed": 0.4,
+  "desc": "武器射击散布减少15%\n瞄准速度提升40%\n",
+  "item_id": 3010,
+  "level": 2,
+  "name": "鹰眼",
+  "skill_ids": [
+   10032
+  ],
+  "spread_reduction": 0.15
+ },
+ "3010,3": {
+  "aim_speed": 1.0,
+  "desc": "武器射击散布减少20%\n瞄准速度提升100%\n",
+  "item_id": 3010,
+  "level": 3,
+  "name": "鹰眼",
+  "skill_ids": [
+   10032
+  ],
+  "spread_reduction": 0.2
+ },
+ "3011,1": {
+  "desc": "免疫雷达侦测\n敌人击中你后无准星反馈提示\n",
+  "hit_feedback_hidden": true,
+  "item_id": 3011,
+  "level": 1,
+  "name": "响尾蛇",
+  "radar_immune": true,
+  "skill_ids": [
+   10033
+  ]
+ },
+ "3011,2": {
+  "desc": "免疫雷达侦测\n敌人击中你后无准星反馈提示\n免疫热能成像侦测\n",
+  "hit_feedback_hidden": true,
+  "item_id": 3011,
+  "level": 2,
+  "name": "响尾蛇",
+  "radar_immune": true,
+  "skill_ids": [
+   10033
+  ],
+  "thermal_immune": true
+ },
+ "3011,3": {
+  "crawl_speed": 0.5,
+  "desc": "免疫热能成像侦测\n敌人击中你后无准星反馈提示\n免疫雷达侦测\n加快爬行速度50%\n",
+  "hit_feedback_hidden": true,
+  "item_id": 3011,
+  "level": 3,
+  "name": "响尾蛇",
+  "radar_immune": true,
+  "skill_ids": [
+   10033
+  ],
+  "thermal_immune": true
+ },
+ "3012,1": {
+  "desc": "移动速度增加7%\n",
+  "item_id": 3012,
+  "level": 1,
+  "move_speed": 0.07,
+  "name": "疾奔",
+  "skill_ids": [
+   10034
+  ]
+ },
+ "3012,2": {
+  "desc": "移动速度增加9%\n高处坠落减伤50%\n",
+  "fall_reduction": 0.5,
+  "item_id": 3012,
+  "level": 2,
+  "move_speed": 0.09,
+  "name": "疾奔",
+  "skill_ids": [
+   10034
+  ]
+ },
+ "3012,3": {
+  "desc": "移动速度增加12%\n高处坠落无伤害\n",
+  "fall_reduction": 1.0,
+  "item_id": 3012,
+  "level": 3,
+  "move_speed": 0.12,
+  "name": "疾奔",
+  "skill_ids": [
+   10034
+  ]
+ },
+ "3013,1": {
+  "desc": "提升爆炸物伤害威力25%\n",
+  "explosion_damage": 0.25,
+  "item_id": 3013,
+  "level": 1,
+  "name": "爆炸狂人",
+  "skill_ids": [
+   10035
+  ]
+ },
+ "3013,2": {
+  "desc": "提升爆炸物伤害威力30%\n减少爆炸伤害衰减10%\n",
+  "explosion_damage": 0.3,
+  "explosion_falloff_reduction": 0.1,
+  "item_id": 3013,
+  "level": 2,
+  "name": "爆炸狂人",
+  "skill_ids": [
+   10035
+  ]
+ },
+ "3013,3": {
+  "desc": "提升爆炸物伤害威力40%\n减少爆炸伤害衰减15%\n",
+  "explosion_damage": 0.4,
+  "explosion_falloff_reduction": 0.15,
+  "item_id": 3013,
+  "level": 3,
+  "name": "爆炸狂人",
+  "skill_ids": [
+   10035
+  ]
+ },
+ "3014,1": {
+  "bullet_reduction": 0.05,
+  "desc": "冷兵器获得冲锋刺杀效果\n减少受到的子弹伤害5%\n",
+  "item_id": 3014,
+  "level": 1,
+  "melee_charge": true,
+  "name": "独行刀客",
+  "skill_ids": [
+   10036
+  ]
+ },
+ "3014,2": {
+  "bullet_reduction": 0.1,
+  "desc": "冷兵器获得冲锋刺杀效果\n减少冷兵器攻击间隔20%\n减少受到的子弹伤害10%\n",
+  "item_id": 3014,
+  "level": 2,
+  "melee_charge": true,
+  "melee_interval_reduction": 0.2,
+  "name": "独行刀客",
+  "skill_ids": [
+   10036
+  ]
+ },
+ "3014,3": {
+  "bullet_reduction": 0.15,
+  "desc": "冷兵器获得冲锋刺杀效果\n减少冷兵器攻击间隔30%\n减少受到的子弹伤害15%\n",
+  "item_id": 3014,
+  "level": 3,
+  "melee_charge": true,
+  "melee_interval_reduction": 0.3,
+  "name": "独行刀客",
+  "skill_ids": [
+   10036
+  ]
+ },
+ "3015,1": {
+  "desc": "检测半径6米附近敌方的地雷/C4/等陷阱\n",
+  "item_id": 3015,
+  "level": 1,
+  "mine_detection_range": 6.0,
+  "name": "斥候尖兵",
+  "skill_ids": [
+   10037
+  ]
+ },
+ "3015,2": {
+  "desc": "半径30米内的敌人小地图变成雪花屏\n检测半径6米附近敌方的地雷/C4/等陷阱\n",
+  "item_id": 3015,
+  "level": 2,
+  "mine_detection_range": 6.0,
+  "name": "斥候尖兵",
+  "radar_jam_range": 30.0,
+  "skill_ids": [
+   10037
+  ]
+ },
+ "3015,3": {
+  "desc": "半径60米内的敌人小地图变成雪花屏\n检测半径12米附近敌方的地雷/C4/等陷阱\n",
+  "item_id": 3015,
+  "level": 3,
+  "mine_detection_range": 12.0,
+  "name": "斥候尖兵",
+  "radar_jam_range": 60.0,
+  "skill_ids": [
+   10037
+  ]
+ },
+ "3016,1": {
+  "desc": "减少闪光弹和震爆弹影响时间30%\n",
+  "flash_reduction": 0.3,
+  "item_id": 3016,
+  "level": 1,
+  "name": "猎人面罩",
+  "skill_ids": [
+   10038
+  ]
+ },
+ "3016,2": {
+  "desc": "减少闪光弹和震爆弹影响时间50%\n在小地图上显示投掷的敌人的位置4秒\n",
+  "flash_reduction": 0.5,
+  "item_id": 3016,
+  "level": 2,
+  "name": "猎人面罩",
+  "skill_ids": [
+   10038
+  ],
+  "thrower_mark_seconds": 4.0
+ },
+ "3016,3": {
+  "desc": "免疫闪光弹和震爆弹\n在小地图上显示投掷的敌人的位置6秒\n",
+  "flash_reduction": 1.0,
+  "item_id": 3016,
+  "level": 3,
+  "name": "猎人面罩",
+  "skill_ids": [
+   10038
+  ],
+  "thrower_mark_seconds": 6.0
+ },
+ "3017,1": {
+  "aim_move_speed": 1.0,
+  "desc": "武器瞄准时移动速度加快100%\n",
+  "item_id": 3017,
+  "level": 1,
+  "name": "追踪大师",
+  "skill_ids": [
+   10039
+  ]
+ },
+ "3017,2": {
+  "aim_move_speed": 1.35,
+  "desc": "武器瞄准时移动速度加快135%\n敌方地雷触发延迟2秒\n降低武器水平后坐力7%\n",
+  "horizontal_recoil_reduction": 0.07,
+  "item_id": 3017,
+  "level": 2,
+  "mine_delay": 2.0,
+  "name": "追踪大师",
+  "skill_ids": [
+   10039
+  ]
+ },
+ "3017,3": {
+  "aim_move_speed": 1.7,
+  "desc": "武器瞄准时移动速度加快170%\n敌方地雷触发延迟3秒\n降低武器水平后坐力10%\n",
+  "horizontal_recoil_reduction": 0.1,
+  "item_id": 3017,
+  "level": 3,
+  "mine_delay": 3.0,
+  "name": "追踪大师",
+  "skill_ids": [
+   10039
+  ]
+ },
+ "3018,1": {
+  "desc": "减低行走/跑步/跳跃时声音75%\n",
+  "footstep_reduction": 0.75,
+  "item_id": 3018,
+  "level": 1,
+  "name": "潜行大师",
+  "skill_ids": [
+   10040
+  ]
+ },
+ "3018,2": {
+  "desc": "减低行走/跑步/跳跃时声音75%\n无法被心跳侦测仪侦测到\n",
+  "footstep_reduction": 0.75,
+  "heartbeat_immune": true,
+  "item_id": 3018,
+  "level": 2,
+  "name": "潜行大师",
+  "skill_ids": [
+   10040
+  ]
+ },
+ "3018,3": {
+  "desc": "行走/跑步/跳跃时完全无声\n无法被心跳侦测仪侦测到\n",
+  "footstep_reduction": 1.0,
+  "heartbeat_immune": true,
+  "item_id": 3018,
+  "level": 3,
+  "name": "潜行大师",
+  "skill_ids": [
+   10040
+  ]
+ },
+ "3019,1": {
+  "desc": "小队模式下,被击倒后可使用单手枪械反击",
+  "downed_shoot": true,
+  "item_id": 3019,
+  "level": 1,
+  "name": "困兽犹斗",
+  "skill_ids": [
+   10041
+  ]
+ },
+ "3019,2": {
+  "desc": "小队模式下,被击倒后可使用单手枪械反击,武器伤害提高10%\n倒地时间延长30%\n倒地时可以换弹\n",
+  "downed_damage": 0.1,
+  "downed_duration": 0.3,
+  "downed_reload": true,
+  "downed_shoot": true,
+  "item_id": 3019,
+  "level": 2,
+  "name": "困兽犹斗",
+  "skill_ids": [
+   10041
+  ]
+ },
+ "3019,3": {
+  "desc": "小队模式下,被击倒后可使用单手枪械反击,武器伤害提高20%\n倒地时间延长50%\n倒地时可以换弹\n",
+  "downed_damage": 0.2,
+  "downed_duration": 0.5,
+  "downed_reload": true,
+  "downed_shoot": true,
+  "item_id": 3019,
+  "level": 3,
+  "name": "困兽犹斗",
+  "skill_ids": [
+   10041
+  ]
+ },
+ "3020,1": {
+  "bullet_damage": 0.06,
+  "desc": "增加子弹伤害6%\n",
+  "item_id": 3020,
+  "level": 1,
+  "name": "火力全开",
+  "skill_ids": [
+   10042
+  ]
+ },
+ "3020,2": {
+  "bullet_damage": 0.06,
+  "desc": "增加子弹伤害6%\n增加子弹对载具额外伤害15%\n",
+  "item_id": 3020,
+  "level": 2,
+  "name": "火力全开",
+  "skill_ids": [
+   10042
+  ],
+  "vehicle_damage": 0.15
+ },
+ "3020,3": {
+  "bullet_damage": 0.1,
+  "desc": "增加子弹伤害10%\n增加子弹对载具额外伤害20%\n",
+  "item_id": 3020,
+  "level": 3,
+  "name": "火力全开",
+  "skill_ids": [
+   10042
+  ],
+  "vehicle_damage": 0.2
+ },
+ "3305,1": {
+  "desc": "放大敌人脚步声,有效范围10米\n图标显示音源方位和对应类型提示\n",
+  "hearing_range": 10.0,
+  "item_id": 3305,
+  "level": 1,
+  "name": "敏锐猫耳",
+  "skill_ids": [
+   10027
+  ]
+ },
+ "3305,2": {
+  "desc": "放大敌人脚步声,有效范围20米\n图标显示音源方位和对应类型提示\n",
+  "hearing_range": 20.0,
+  "item_id": 3305,
+  "level": 2,
+  "name": "敏锐猫耳",
+  "skill_ids": [
+   10027
+  ]
+ },
+ "3305,3": {
+  "desc": "放大敌人脚步声,有效范围30米\n图标显示音源方位和对应类型提示\n",
+  "hearing_range": 30.0,
+  "item_id": 3305,
+  "level": 3,
+  "name": "敏锐猫耳",
+  "skill_ids": [
+   10027
+  ]
+ },
+ "3307,1": {
+  "breath_duration": 0.5,
+  "desc": "提升潜水/射击/奔跑屏息持续时间50%\n",
+  "item_id": 3307,
+  "level": 1,
+  "name": "铁人",
+  "skill_ids": [
+   10029
+  ]
+ },
+ "3307,2": {
+  "breath_duration": 0.8,
+  "breath_recovery": 0.3,
+  "desc": "提升潜水/射击/奔跑屏息持续时间80%\n提升潜水/射击/奔跑屏息恢复速度30%\n",
+  "item_id": 3307,
+  "level": 2,
+  "name": "铁人",
+  "skill_ids": [
+   10029
+  ]
+ },
+ "3307,3": {
+  "breath_duration": 1.0,
+  "breath_recovery": 0.6,
+  "desc": "提升潜水/射击/奔跑屏息持续时间100%\n提升潜水/射击/奔跑屏息恢复速度60%\n换弹时不减移动速度\n",
+  "item_id": 3307,
+  "level": 3,
+  "name": "铁人",
+  "reload_no_slow": true,
+  "skill_ids": [
+   10029
+  ]
+ }
+}

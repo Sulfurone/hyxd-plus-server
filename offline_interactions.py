@@ -7,7 +7,61 @@ import BigWorld
 import gameglobal
 
 
+def local_climb_transition(original):
+    def transition(move, *args):
+        try:
+            return original(move, *args)
+        except AttributeError as error:
+            # For a client-only avatar the final Cell status report may have
+            # no mailbox. The native movement transition has already run.
+            if (not gameglobal.isOffline or move.owner is not BigWorld.player()
+                    or not any(name in str(error) for name in ("'cell'", "'recordClimbState'"))):
+                raise
+            move.owner.lastClimbCtrlTime = move.owner.getServerTime()
+    return transition
+
+
+def install_tree_climb(player, state, log):
+    if not gameglobal.isOffline:
+        return
+    config = gameglobal.rds.configData
+    previous_enable = config.get('enableClimb')
+    config['enableClimb'] = True
+
+    fashion = player.fashion
+    cls = type(fashion)
+    original = getattr(cls, '_hypOriginalHandClimbBeforeEnter', fashion.beforeEnter.im_func)
+    cls._hypOriginalHandClimbBeforeEnter = original
+
+    def before_enter(climb_fashion):
+        owner = BigWorld.player()
+        if gameglobal.isOffline and owner is not None and owner.fashion is climb_fashion:
+            servo = state.get('pose_servo')
+            if servo is not None and servo in owner.model.motors:
+                owner.model.delMotor(servo)
+        return original(climb_fashion)
+
+    cls.beforeEnter = before_enter
+    move_cls = type(player.climbMoveState)
+    for name in ('enter', 'leave'):
+        saved = '_hypOriginalHandClimb_' + name
+        original_transition = getattr(move_cls, saved, getattr(move_cls, name))
+        setattr(move_cls, saved, original_transition)
+        setattr(move_cls, name, local_climb_transition(original_transition))
+
+    matcher = getattr(player, 'cm', None)
+    if matcher is None or matcher not in player.model.motors:
+        fashion.setupClimbMatcher(player, player.model, True)
+    player.cm.enable = True
+
+    pick_type = player.addClimbTrigger.im_func.func_globals['uiPickConst'].F_CLIMB
+    if not gameglobal.rds.ui.pressKeyF.hasMarker(pick_type):
+        player.addClimbTrigger()
+    log('Local tree climb ready previousConfig=%r' % previous_enable)
+
+
 def install(player, state, log):
+    install_tree_climb(player, state, log)
     helper_module = sys.modules.get('helpers.jumpClimbHelper')
     helper_cls = getattr(helper_module, 'JumpClimbHelper', None)
     if helper_cls is not None:
@@ -175,7 +229,8 @@ def install(player, state, log):
             if state.get('interaction_generation') != generation:
                 return
             current_player = BigWorld.player()
-            if not state.get('lobby_active') and current_player is not None and current_player.inWorld:
+            if (not state.get('lobby_active') and current_player is not None and current_player.inWorld
+                    and not current_player.isOnPlane() and not current_player.inParachuting()):
                 chunk = manager.isNearByChunk.im_func.func_globals['utils'].getChunkId(current_player.position)
                 if last_chunk[0] != chunk:
                     last_chunk[0] = chunk

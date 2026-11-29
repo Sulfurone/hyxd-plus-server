@@ -11,7 +11,12 @@ class MedicineTests(unittest.TestCase):
     def setUp(self):
         self.pending, self.state, self.calls = [], {}, []
         self.item = SimpleNamespace(uuid=12, itemId=50102, cwrap=2)
-        self.player = SimpleNamespace(id=77, yaw=1.2, hp=3000, maxHp=10000,
+        class Player(SimpleNamespace):
+            def checkStatus_cancel(owner, event, exclude=()):
+                if owner.isDoingAction and 'ACTION_SPELL_ST' not in (exclude or ()):
+                    self.commands.cancelAction(event)
+
+        self.player = Player(id=77, yaw=1.2, hp=3000, maxHp=10000,
             power=0, position=(0, 0, 0), inWorld=True, isDoingAction=False,
             inParachuting=lambda: False, useItemOfDrugChecker=lambda item: True,
             set_hp=Mock(), set_power=Mock())
@@ -28,7 +33,7 @@ class MedicineTests(unittest.TestCase):
 
         self.player.startActionProgress = Mock(side_effect=start)
         self.player.startActionProgress.im_func = SimpleNamespace(func_globals={
-            'const': SimpleNamespace(ACT_USING_ITEM=5)})
+            'const': SimpleNamespace(ACT_USING_ITEM=5, CT_MOVE='MOVE')})
         self.player.endActionProgress = Mock(side_effect=end)
         self.player.clientEquipsAndInv = SimpleNamespace(
             getItemInInv=lambda uid: self.item if uid == self.item.uuid and self.item.cwrap else None,
@@ -75,6 +80,35 @@ class MedicineTests(unittest.TestCase):
         self.assertEqual(self.calls[-2:], [('end_action', (True, 50102)), ('end_item', (True, 12, 1))])
         self.refresh.assert_called_once_with(self.player)
 
+    def test_chip_native_duration_shortens_the_cast_and_consumes_the_same_amount(self):
+        self.state['local_chip_medicine_duration'] = 0.7
+        self.commands.useCommonItem(12, 1)
+        duration = 6 * 0.7
+        self.assertAlmostEqual(self.player.startActionProgress.call_args.args[0], duration)
+        self.now += duration - 0.01
+        self.pending.pop(0)()
+        self.assertEqual(self.player.hp, 3000)
+        self.assertEqual(self.item.cwrap, 2)
+        self.now += 0.02
+        self.pending.pop(0)()
+        self.assertEqual(self.player.hp, 9000)
+        self.assertEqual(self.item.cwrap, 1)
+
+    def test_level_three_medicine_duration_ignores_legacy_rate(self):
+        self.state['local_chip_medicine_duration'] = 0.5
+        self.state['local_chip_medicine_rate'] = 3
+        self.commands.useCommonItem(12, 1)
+        duration = 6 * 0.5
+        self.assertAlmostEqual(self.player.startActionProgress.call_args.args[0], duration)
+        self.now += duration - 0.01
+        self.pending.pop(0)()
+        self.assertEqual(self.player.hp, 3000)
+        self.assertEqual(self.item.cwrap, 2)
+        self.now += 0.02
+        self.pending.pop(0)()
+        self.assertEqual(self.player.hp, 9000)
+        self.assertEqual(self.item.cwrap, 1)
+
     def test_cancel_stops_animation_bar_and_keeps_item(self):
         self.commands.useCommonItem(12, 1)
         self.assertTrue(self.commands.cancelAction(9))
@@ -85,13 +119,31 @@ class MedicineTests(unittest.TestCase):
         self.assertEqual(self.item.cwrap, 2)
         self.assertEqual(self.player.hp, 3000)
 
-    def test_movement_cancels_before_healing(self):
+    def test_walking_during_cast_finishes_and_consumes_once(self):
         self.commands.useCommonItem(12, 1)
-        self.player.position = (0.3, 0, 0)
+        self.player.checkStatus_cancel('MOVE')
+        self.player.position = (3, 0, 0)
+        self.now += 2
+        self.pending.pop(0)()
+        self.assertIn('active_spell_token', self.state)
+        self.assertEqual(self.item.cwrap, 2)
+        self.player.position = (9, 0, 5)
+        self.now += 4
+        tick = self.pending.pop(0)
+        tick()
+        tick()
+        self.assertEqual(self.item.cwrap, 1)
+        self.assertEqual(self.player.hp, 9000)
+        self.player.endActionProgress.assert_called_once_with(True, 50102)
+
+    def test_other_native_actions_still_cancel_medicine(self):
+        self.commands.useCommonItem(12, 1)
+        self.player.checkStatus_cancel('JUMP')
+        self.now += 8
         self.pending.pop(0)()
         self.assertNotIn('active_spell_token', self.state)
-        self.player.endActionProgress.assert_called_once_with(False, 50102)
         self.assertEqual(self.item.cwrap, 2)
+        self.assertEqual(self.player.hp, 3000)
 
     def test_hot_reload_invalidates_old_completion(self):
         self.commands.useCommonItem(12, 1)

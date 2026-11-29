@@ -7,9 +7,10 @@ from unittest.mock import patch
 
 from mercury_cipher import decrypt, packet_decode, packet_encode
 from mercury_protocol import LoginRequest, channel_packet, login_request
-from mercury_server import (BaseHandler, Server,
+from mercury_server import (BaseHandler, Server, WorldState,
                             channel_ack, channel_reliable_ack, entity_messages,
-                            login_reply, packet_decode)
+                            login_reply, packet_decode, parse_avatar_update,
+                            parse_baseapp_messages)
 
 
 class LoginReplyTests(unittest.TestCase):
@@ -121,6 +122,94 @@ class LoginReplyTests(unittest.TestCase):
         self.assertEqual(data[15:19], b"\x00" * 4)
         self.assertEqual(struct.unpack_from("<H", data, 19)[0], 2)
         self.assertEqual(login_request(data), LoginRequest(1, 0x12345678, bytes(4)))
+
+    def test_parse_baseapp_messages_and_avatar_update(self):
+        avatar_payload = struct.pack("<IIfff", 1, 0, 12.5, 48.0, -3.25) + b"\x00" * 12
+        body = (
+            struct.pack("<BI", 1, 0x12345678)
+            + b"\xbd\x05\x00\x00\x00\x00\x00\x32"
+            + b"\x03" + avatar_payload
+            + b"\x0f\xec"
+        )
+        msgs = parse_baseapp_messages(body)
+        self.assertEqual([m.name for m in msgs], [
+            "authenticate", "entity_0xbd", "avatarUpdateExplicit", "disconnectClient"
+        ])
+        space_id, vehicle_id, pos = parse_avatar_update(msgs[2].method, msgs[2].payload)
+        self.assertEqual((space_id, vehicle_id), (1, 0))
+        self.assertEqual(pos, (12.5, 48.0, -3.25))
+        self.assertEqual(msgs[3].payload, b"\xec")
+
+    def test_multiplayer_world_state_sync_and_disconnect(self):
+        world = WorldState()
+        with Server(("127.0.0.1", 0), BaseHandler) as server:
+            server.world = world
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            with patch("mercury_server.local_key", return_value=b"test"), \
+                    patch("mercury_server.event"), \
+                    patch("pathlib.Path.write_bytes") as write_mock:
+                thread.start()
+                try:
+                    c1 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                    c2 = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                    c1.settimeout(3)
+                    c2.settimeout(3)
+                    try:
+                        # Client 1 login + bootstrap + ack
+                        c1.sendto(struct.pack("<HBHIHIIH", 1, 0, 8, 1, 0, 0x12345678, 0, 2),
+                                  server.server_address)
+                        c1.recvfrom(1024)
+                        auth = struct.pack("<HBI", 0x58, 1, 0x12345678)
+                        c1.sendto(packet_encode(auth + b"\x08" + bytes(8) + struct.pack("<I", 1), b"test"),
+                                  server.server_address)
+                        c1.recvfrom(1024)
+                        c1.sendto(packet_encode(struct.pack("<HBI", 0x5c, 1, 0x12345678)
+                                                + struct.pack("<II", 2, 0) + b"\x01", b"test"),
+                                  server.server_address)
+                        c1.recvfrom(1024)
+
+                        # Client 1 sends avatarUpdateExplicit
+                        avatar_payload = struct.pack("<IIfff", 1, 0, 61.0, 60.0, 108.0) + b"\x00" * 12
+                        c1.sendto(packet_encode(auth + b"\x03" + avatar_payload + struct.pack("<I", 3), b"test"),
+                                  server.server_address)
+                        c1.recvfrom(1024)
+
+                        # Client 2 login + bootstrap + ack -> both receive createEntity/enterAoI
+                        c2.sendto(struct.pack("<HBHIHIIH", 1, 0, 8, 2, 0, 0x12345678, 0, 2),
+                                  server.server_address)
+                        c2.recvfrom(1024)
+                        c2.sendto(packet_encode(auth + b"\x08" + bytes(8) + struct.pack("<I", 1), b"test"),
+                                  server.server_address)
+                        boot2 = channel_packet(packet_decode(c2.recvfrom(1024)[0], b"test"))
+                        self.assertIn(struct.pack("<IH", 1002, 3), boot2.body)
+                        c2.sendto(packet_encode(struct.pack("<HBI", 0x5c, 1, 0x12345678)
+                                                + struct.pack("<II", 2, 0) + b"\x01", b"test"),
+                                  server.server_address)
+                        c2.recvfrom(1024)  # ack
+                        notify_c2 = channel_packet(packet_decode(c2.recvfrom(1024)[0], b"test"))
+                        notify_c1 = channel_packet(packet_decode(c1.recvfrom(1024)[0], b"test"))
+                        self.assertEqual(notify_c2.body[0], 9)
+                        self.assertEqual(notify_c1.body[0], 9)
+
+                        snap = world.snapshot()
+                        self.assertEqual(snap["active_players"], 2)
+                        self.assertEqual(snap["players"][0]["position"], [61.0, 60.0, 108.0])
+
+                        # Client 2 disconnects -> Client 1 receives leaveAoI (method 14)
+                        c2.sendto(packet_encode(auth + b"\x0f\xec" + struct.pack("<I", 3), b"test"),
+                                  server.server_address)
+                        c2.recvfrom(1024)  # ack
+                        leave_c1 = channel_packet(packet_decode(c1.recvfrom(1024)[0], b"test"))
+                        self.assertEqual(leave_c1.body[0], 14)
+                        self.assertEqual(world.snapshot()["active_players"], 1)
+                        # record_packets is False by default, so no .bin files written
+                        write_mock.assert_not_called()
+                    finally:
+                        c1.close()
+                        c2.close()
+                finally:
+                    server.shutdown()
+                    thread.join(3)
 
 
 if __name__ == "__main__":

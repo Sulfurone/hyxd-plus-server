@@ -30,6 +30,11 @@ def local_account():
                     (11, "swjoydy"), (12, 1)])
 
 
+def local_logon_reply():
+    # LogonReply: type=LOGINED (7), message="ok", urs="local@hyp.invalid", recheckkey="local"
+    return message([(1, 7), (2, "ok"), (3, "local@hyp.invalid"), (4, "local")])
+
+
 class Handler(socketserver.BaseRequestHandler):
     def handle(self):
         connection = time.time_ns()
@@ -50,23 +55,33 @@ class Handler(socketserver.BaseRequestHandler):
                         parsed = fields(payload)
                         record(event="request", connection=connection, method=method,
                                size=len(payload), fields=sorted(parsed))
-                        if method == 4 and parsed.get(1, [(None, None)])[0][0] == 2:
-                            if self.server.bootstrap_account:
-                                response = frame(7, local_account())
-                                self.request.sendall(response)
-                                record(event="experimental_account_reply", connection=connection,
-                                       method=7, size=len(response))
-                        elif method == 11 and self.server.bootstrap_account:
+                        if not getattr(self.server, "bootstrap_account", False):
+                            continue
+                        if method == 0:
+                            self.request.sendall(frame(0, local_logon_reply()))
+                            record(event="logon_reply", connection=connection, method=0)
+                        elif method == 4 and parsed.get(1, [(None, None)])[0][0] == 2:
+                            response = frame(7, local_account())
+                            self.request.sendall(response)
+                            record(event="experimental_account_reply", connection=connection,
+                                   method=7, size=len(response))
+                        elif method == 7:
+                            username = parsed.get(1, [(None, b"local@hyp.invalid")])[0][1]
+                            if not isinstance(username, bytes):
+                                username = b"local@hyp.invalid"
+                            self.request.sendall(frame(4, message([(1, username), (2, local_logon_reply())])))
+                            record(event="query_urs_reply", connection=connection, method=4)
+                        elif method == 11:
                             self.request.sendall(frame(7, local_account()))
                             record(event="account_reply", connection=connection, method=7)
-                        elif method == 3 and self.server.bootstrap_account:
+                        elif method == 3:
                             group = message([(1, 201), (2, 10001), (3, 1)])
                             reply = message([(1, bytes.fromhex("00000000000000000000000000000001")),
                                              (2, bytes.fromhex("00000000000000000000000000000002")),
                                              (3, group)])
                             self.request.sendall(frame(1, reply))
                             record(event="query_reply", connection=connection, method=1)
-                        elif method == 10 and self.server.bootstrap_account:
+                        elif method == 10:
                             self.request.sendall(frame(6, message([(1, 201), (2, 10001)])))
                             record(event="group_reply", connection=connection, method=6)
         except (OSError, ValueError) as error:

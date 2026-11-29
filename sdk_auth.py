@@ -32,6 +32,7 @@ class AuthorizationServer(ThreadingHTTPServer):
         self.log_path = log_path
         self.local_login = local_login
         self.tls_context = None
+        self.status_provider = None
 
     def process_request_thread(self, request, client_address):
         if self.tls_context is not None:
@@ -95,7 +96,15 @@ class AuthorizationHandler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/health":
             self.reply(200, {"service": "pgx-sdk-authorization",
-                             "scene_protocol": "unimplemented"})
+                             "status": "ok"})
+            return
+        if parsed.path == "/status":
+            with self.server.session_lock:
+                auth_sessions = len(self.server.sessions)
+            payload = {"service": "pgx-local-stack", "auth_sessions": auth_sessions}
+            if callable(self.server.status_provider):
+                payload["world"] = self.server.status_provider()
+            self.reply(200, payload)
             return
         if parsed.path.startswith(CALLBACK_PREFIX):
             # Browser callback is a terminal page. SDK obtains credentials by polling.

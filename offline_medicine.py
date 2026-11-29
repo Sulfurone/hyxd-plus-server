@@ -31,6 +31,19 @@ def install(player, state, log, commands, drug_defs, refresh_inventory):
     # Old timers share this dictionary. Invalidate them before installing the
     # new callbacks, so a reload during a cast cannot heal or consume twice.
     cancel('reload')
+    player_cls = type(player)
+    original_status_cancel = getattr(player_cls, '_hypMedicineStatusCancel',
+                                     player_cls.checkStatus_cancel)
+    original_status_cancel = getattr(original_status_cancel, 'im_func', original_status_cancel)
+    player_cls._hypMedicineStatusCancel = original_status_cancel
+
+    def status_cancel(owner, event, exclude=()):
+        if (gameglobal.isOffline and owner is BigWorld.player() and state.get('active_spell_token')
+                and event == const.CT_MOVE):
+            exclude = tuple(exclude or ()) + ('ACTION_SPELL_ST',)
+        return original_status_cancel(owner, event, exclude)
+
+    player_cls.checkStatus_cancel = status_cancel
     original_cancel = getattr(commands, '_hypOriginal_cancelAction', commands.cancelAction)
     original_use = getattr(commands, '_hypOriginal_useCommonItem', commands.useCommonItem)
     commands._hypOriginal_cancelAction = original_cancel
@@ -55,11 +68,15 @@ def install(player, state, log, commands, drug_defs, refresh_inventory):
                 return False
             cancel('restart')
             spell_id = drug.get('csmItemAction', it.itemId)
-            period = max(0.1, float(drug.get('spellTime', 0)))
+            # Native attr 134 is a DURATION multiplier: 0.7 at chip Lv1 and
+            # 0.5 at Lv3.  Do not invert it through the legacy speed key.
+            duration_factor = state.get('local_chip_medicine_duration')
+            if duration_factor is None:
+                duration_factor = 1.0 / max(0.1, float(state.get('local_chip_medicine_rate', 1)))
+            period = max(0.1, float(drug.get('spellTime', 0)) * float(duration_factor))
             token = uuid.uuid4().hex
             state.update(active_spell_token=token, active_spell_uuid=item_uuid,
                          active_spell_num=count, active_spell_action=spell_id)
-            start_position = tuple(owner.position)
             started = time.time()
             owner.useItemBeginSpell(item_uuid, it.itemId, count)
             owner.startActionProgress(period, spell_id, owner.id, True, owner.yaw, const.ACT_USING_ITEM)
@@ -74,8 +91,7 @@ def install(player, state, log, commands, drug_defs, refresh_inventory):
                     if current is not owner or not owner.inWorld or owner.hp <= 0:
                         cancel('unavailable')
                         return
-                    moved = sum((a - b) ** 2 for a, b in zip(start_position, owner.position))
-                    if moved > 0.04 or owner.inParachuting() or not owner.isDoingAction:
+                    if owner.inParachuting() or not owner.isDoingAction:
                         cancel('interrupted')
                         return
                     remaining = period - (time.time() - started)

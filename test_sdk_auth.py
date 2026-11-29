@@ -125,6 +125,21 @@ class AuthorizationContractTests(unittest.TestCase):
         finally:
             connection.close()
 
+    def test_status_endpoint_reports_auth_and_world(self):
+        self.server.status_provider = lambda: {"active_players": 1, "players": [{"entity_id": 1001}]}
+        connection = http.client.HTTPConnection(
+            "127.0.0.1", self.server.server_port, timeout=3)
+        try:
+            connection.request("GET", "/status")
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            data = json.loads(response.read())
+            self.assertEqual(data["service"], "pgx-local-stack")
+            self.assertEqual(data["world"]["active_players"], 1)
+        finally:
+            self.server.status_provider = None
+            connection.close()
+
 
 if __name__ == "__main__":
     unittest.main()

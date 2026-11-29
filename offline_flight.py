@@ -10,6 +10,8 @@ import gameglobal
 
 DEFAULT_MAP_RECT = (-4000, 4000, 8000, 8000)
 TRANSPORT_SPEED = 60.0
+TRANSPORT_MIN_ALTITUDE = 1000.0
+TRANSPORT_TERRAIN_CLEARANCE = 800.0
 
 
 def route_at(route, elapsed):
@@ -30,6 +32,14 @@ def map_route(rect, yaw, height):
     return {'source': (x - dx * half_span, height, z - dz * half_span),
             'destination': (x + dx * half_span, height, z + dz * half_span),
             'duration': 2.0 * half_span / TRANSPORT_SPEED}
+
+
+def transport_altitude(origin, loot_grid):
+    highest_ground = origin[1]
+    for cell in loot_grid.values():
+        for _, entry in cell:
+            highest_ground = max(highest_ground, entry['position'][1])
+    return max(TRANSPORT_MIN_ALTITUDE, highest_ground + TRANSPORT_TERRAIN_CLEARANCE)
 
 
 class PlaneMapPosition(object):
@@ -55,6 +65,48 @@ def install(player, state, log):
         BigWorld.destroyEntity(probe_id)
 
     ui = getattr(gameglobal.rds, 'ui', None)
+    camera = getattr(gameglobal.rds, 'cam', None)
+    if gameglobal.isOffline:
+        config = getattr(gameglobal.rds, 'configData', None)
+        if config is not None:
+            # The extended AoI path reattaches the aircraft model to the
+            # local avatar and updates its material visibility separately.
+            config['enablePlaneExtendAoIEntity'] = False
+
+    if camera is not None:
+        cls = type(camera)
+
+        def native_function(method):
+            return getattr(method, 'im_func', method)
+
+        get_original = getattr(cls, '_hypOriginalTransportCameraTarget', None)
+        if get_original is None:
+            get_original = native_function(camera.getCameraTargetAndModel)
+        collide_original = getattr(cls, '_hypOriginalTransportCameraCollide', None)
+        if collide_original is None:
+            collide_original = native_function(camera.getCurrentCameraPhysXCollide)
+        provider_original = getattr(cls, '_hypOriginalTransportCameraProvider', None)
+        if provider_original is None:
+            provider_original = native_function(camera.resetCameraDHProvider)
+        cls._hypOriginalTransportCameraTarget = get_original
+        cls._hypOriginalTransportCameraCollide = collide_original
+        cls._hypOriginalTransportCameraProvider = provider_original
+
+        def camera_target(controller):
+            if gameglobal.isOffline and state.get('wingsuit_camera') is not None:
+                owner = BigWorld.player()
+                if owner is not None and owner.avatarStatus == types.AVATAR_STATUS_STARTPARACHUTING:
+                    return state['wingsuit_camera'], owner.model
+            # Onboard target selection is native; the local flight only needs
+            # the wingsuit override during freefall.
+            return get_original(controller)
+
+        # Undo hooks from an older install. Native collision and provider
+        # setup must stay authoritative while boarding.
+        cls.getCameraTargetAndModel = camera_target
+        cls.getCurrentCameraPhysXCollide = collide_original
+        cls.resetCameraDHProvider = provider_original
+
     if ui is not None:
         clientcom = ui.littleMap.refreshAirline.im_func.func_globals['clientcom']
         original_get_plane = getattr(clientcom, '_hypOriginalGetPlaneEntity', clientcom.getPlaneEntity)
@@ -78,15 +130,109 @@ def install(player, state, log):
             owner.refreshAvatarStatus(old)
             log('Transport player status=%r->%r position=%r' % (old, value, owner.position))
 
+    def restore_boarded_player(flight):
+        model_state = flight.pop('hidden_player_model', None)
+        if model_state is not None:
+            model, visible = model_state
+            model.visible = visible
+
+    def hide_boarded_player(owner, flight):
+        model = owner.model
+        previous = flight.get('hidden_player_model')
+        if previous is None or previous[0] is not model:
+            restore_boarded_player(flight)
+            if model is not None:
+                flight['hidden_player_model'] = (model, model.visible)
+        if model is not None and model.visible:
+            model.visible = False
+
+    def remove_old_visual(flight):
+        visual = flight.pop('visual_model', None)
+        if visual is not None:
+            visual.visible = False
+            try:
+                flight.pop('remove_visual')(visual)
+            except Exception:
+                log('Transport visual cleanup failed: %s' % traceback.format_exc())
+
     def release_plane(flight):
+        restore_boarded_player(flight)
+        remove_old_visual(flight)
         plane_id = flight.get('plane_id')
         if plane_id is not None and BigWorld.entities.get(plane_id) is not None:
             BigWorld.destroyEntity(plane_id)
         flight['plane_id'] = None
 
+    def bind_plane(plane, flight):
+        if flight.get('single_plane_model') is plane.model:
+            if not plane.model.visible:
+                plane.model.visible = True
+            enforce_plane_binding(plane, flight)
+            return
+        cls = type(plane)
+        original = getattr(cls, '_hypLocalPlaneVisibility', cls.setAoIModelVisible)
+        original = getattr(original, 'im_func', original)
+        cls._hypLocalPlaneVisibility = original
+
+        def set_visible(entity, model, visible):
+            if gameglobal.isOffline and not visible:
+                for key in ('local_flight', 'departing_transport'):
+                    local = state.get(key)
+                    if local is not None and local.get('plane_id') == entity.id:
+                        return
+            return original(entity, model, visible)
+
+        cls.setAoIModelVisible = set_visible
+        finished = getattr(plane, 'afterModelFinished', None)
+        if finished is not None:
+            native = finished.im_func.func_globals
+            native['extendAoIEntityManager'].instance.unregisterExtendAoIEntity(plane)
+        remove_old_visual(flight)
+        plane.filter.followTarget = flight['matrix']
+        servo = flight.pop('servo', None)
+        if servo is not None and servo in plane.model.motors:
+            plane.model.delMotor(servo)
+        # A previous build may have left the plane's material hidden.
+        visibility = getattr(original, 'func_globals', {}).get('VISIBLE_STAGE_INVISIBLE')
+        if visibility is not None:
+            plane.visibleStage = visibility
+        plane.model.visible = True
+        original(plane, plane.model, True)
+        flight['single_plane_model'] = plane.model
+        flight.pop('exterior_camera_pose', None)
+
+    def enforce_plane_binding(plane, flight):
+        # Native afterModelFinished can re-register the plane with
+        # ExtendAoIEntityManager, whose tick re-poses a second model copy on
+        # the avatar at the stationary entity pose and toggles its visibility.
+        # The model-identity cache in bind_plane cannot see that, so check
+        # every frame: one model, one trajectory (flight['matrix']).
+        finished = getattr(plane, 'afterModelFinished', None)
+        if finished is not None:
+            native = finished.im_func.func_globals
+            manager = native['extendAoIEntityManager'].instance
+            if plane.id in (getattr(manager, 'objList', None) or {}):
+                manager.unregisterExtendAoIEntity(plane)
+                log('Transport plane re-registered natively; unregistered id=%r' % (plane.id,))
+        if plane.filter.followTarget is not flight['matrix']:
+            plane.filter.followTarget = flight['matrix']
+            log('Transport plane followTarget reasserted id=%r' % (plane.id,))
+
+    def bind_camera(flight):
+        if camera is not None and flight.get('camera_reset_matrix') is not flight['matrix']:
+            # Let the native resetCamera handle target, provider, FOV and the
+            # animated camera model. Active flights may still carry the old
+            # exterior_camera_pose key, so use a fresh cache key here.
+            camera.resetCamera()
+            flight['camera_reset_matrix'] = flight['matrix']
+
     def move_plane(flight, elapsed):
         point = route_at(flight['route'], elapsed)
         flight['matrix'].translation = Math.Vector3(*point)
+        plane_id = flight.get('plane_id')
+        plane = BigWorld.entities.get(plane_id) if plane_id is not None else None
+        if plane is not None and plane.model is not None:
+            bind_plane(plane, flight)
         if flight['phase'] != 'onboard' and elapsed >= flight['route']['duration']:
             log('Transport reached opposite map edge at %r' % (point,))
             release_plane(flight)
@@ -116,6 +262,7 @@ def install(player, state, log):
             return False
         flight['phase'] = 'parachuting'
         flight['jumped_at'] = time.time()
+        restore_boarded_player(flight)
         status(owner, types.AVATAR_STATUS_STARTPARACHUTING)
         owner.boardingPlaneId = 0
         log('Transport exit plane=%r position=%r' % (flight['plane_id'], owner.position))
@@ -123,15 +270,26 @@ def install(player, state, log):
 
     commands.startParachuting = jump
 
-    def start(audit=False):
+    def start(audit=False, force=False):
         owner = BigWorld.player()
         if owner is None or not owner.inWorld or state.get('local_flight') is not None:
             return False
-        if owner.hp <= 0 or owner.inParachuting() or owner.isOnVehicle() or owner.isDoingAction or getattr(owner, 'climbCode', ''):
+        if owner.hp <= 0 or owner.isOnVehicle():
+            return False
+        if force:
+            if owner.inParachuting():
+                status(owner, types.AVATAR_STATUS_IN_COMBAT)
+            if hasattr(owner, 'tryChangeToNormalMove'):
+                owner.tryChangeToNormalMove()
+            if getattr(owner, 'ap', None) is not None and hasattr(owner.ap, 'resetControl'):
+                owner.ap.resetControl()
+        elif (owner.inParachuting() or owner.isDoingAction
+                or getattr(getattr(owner, 'moveState', None), 'isClimbState', False)
+                or getattr(owner, 'climbCode', '')):
             return False
         origin = tuple(owner.position)
         yaw = BigWorld.dcursor().yaw
-        height = origin[1] + 600
+        height = transport_altitude(origin, state.get('loot_spatial_grid', {}))
         route = map_route(state.get('battle_map_rect', DEFAULT_MAP_RECT), yaw, height)
         source, destination = route['source'], route['destination']
         previous = state.pop('departing_transport', None)
@@ -152,7 +310,15 @@ def install(player, state, log):
             abort(flight, traceback.format_exc())
             return False
 
+    def abort_active(reason='cancelled'):
+        flight = state.get('local_flight')
+        if flight is not None:
+            abort(flight, reason)
+            return True
+        return False
+
     state['start_transport_flight'] = start
+    state['abort_transport_flight'] = abort_active
 
     def update():
         if state.get('flight_generation') != generation:
@@ -177,12 +343,9 @@ def install(player, state, log):
                         transform = Math.Matrix()
                         transform.setRotateY(flight['yaw'])
                         transform.translation = Math.Vector3(*flight['route']['source'])
-                        servo = BigWorld.Servo(transform)
-                        plane.model.addMotor(servo)
-                        flight['matrix'], flight['servo'] = transform, servo
-                        # The Servo moves the model, while the entity's network
-                        # position remains at the first waypoint. Feed both
-                        # original map widgets the same position as the model.
+                        flight['matrix'] = transform
+                        bind_plane(plane, flight)
+                        # Both original map widgets use the flight trajectory.
                         flight['map_position'] = PlaneMapPosition(plane, transform)
                         owner.initParachuteParams()
                         duration = flight['route']['duration']
@@ -192,8 +355,12 @@ def install(player, state, log):
                         pose = state.get('pose_servo')
                         if pose is not None and pose in owner.model.motors:
                             owner.model.delMotor(pose)
+                        flight['phase'] = 'onboard'
+                        flight['started'] = time.time()
+                        hide_boarded_player(owner, flight)
                         status(owner, types.AVATAR_STATUS_ONBOARD)
                         owner.onPlaneBoarding(plane.id)
+                        hide_boarded_player(owner, flight)
                         if ui is not None:
                             try:
                                 plane.setPlanePath()
@@ -205,8 +372,7 @@ def install(player, state, log):
                         for motor in owner.model.motors:
                             if getattr(motor, '__name__', type(motor).__name__) == 'Follow':
                                 motor.target = transform
-                        flight['phase'] = 'onboard'
-                        flight['started'] = time.time()
+                        bind_camera(flight)
                         log('Transport boarded id=%r model=%r follow=%r' % (
                             plane.id, plane.model.sources, owner.physics.followTarget))
                     elif time.time() - flight['requested'] > 20:
@@ -216,6 +382,11 @@ def install(player, state, log):
                     if plane is not None:
                         move_plane(flight, elapsed)
                     if flight['phase'] == 'onboard':
+                        if plane is None:
+                            abort(flight, 'plane unavailable')
+                            return
+                        hide_boarded_player(owner, flight)
+                        bind_camera(flight)
                         if elapsed > 2 and not flight.get('motion_checked'):
                             expected = route_at(flight['route'], elapsed)
                             error = math.sqrt(sum((a-b)**2 for a,b in zip(owner.position, expected)))
@@ -253,7 +424,8 @@ def install(player, state, log):
             log('Transport update failed: %s' % traceback.format_exc())
             if flight is not None:
                 abort(flight, 'update error')
-        BigWorld.callback(0.0 if state.get('local_flight') or state.get('departing_transport') else 0.5, update)
+        finally:
+            BigWorld.callback(0.0 if state.get('local_flight') or state.get('departing_transport') else 0.5, update)
 
     previous_key = player.handleKeyEvent.im_func
     keys = player.setVehiclePhysics.im_func.func_globals['keys']

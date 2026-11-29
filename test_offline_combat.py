@@ -86,9 +86,10 @@ class CombatBridgeTests(unittest.TestCase):
         self.global_state = SimpleNamespace(isOffline=True)
         self.entities = {}
         self.callbacks = Mock()
+        self.destroy_entity = Mock(side_effect=self.entities.pop)
         self.state = {}
         modules = {'BigWorld': SimpleNamespace(player=lambda: self.player,
-                       entities=self.entities, callback=self.callbacks),
+                       entities=self.entities, callback=self.callbacks, destroyEntity=self.destroy_entity),
                    'gameglobal': self.global_state,
                    'weapon.weaponGun': SimpleNamespace(WeaponBaseGun=Gun),
                    'helpers.serverCmd': self.commands}
@@ -146,6 +147,11 @@ class CombatBridgeTests(unittest.TestCase):
 
     def test_body_hits_use_weapon_damage_and_trigger_native_death_once(self):
         target = self.target()
+        self.player.roleName = 'Player <1>'
+        self.player.showCombatMsg = Mock()
+        self.global_state.rds = SimpleNamespace(ui=SimpleNamespace(
+            combatMsgList=SimpleNamespace(widget=object())))
+        target.roleName = 'Training bot'
         for expected in (5800, 1600, 0):
             self.commands.attackWithRayWeapon(0, (), (), (), 1, 42, 5 << 5, ())
             self.assertEqual(target.hp, expected)
@@ -153,16 +159,55 @@ class CombatBridgeTests(unittest.TestCase):
         target.set_lifeCode.assert_called_once_with(0)
         self.assertFalse(self.commands.attackWithRayWeapon(0, (), (), (), 1, 42, 5 << 5, ()))
         self.callbacks.assert_called_once()
+        self.player.showCombatMsg.assert_called_once_with(('Player &lt;1&gt;', 10203, 'die', 'Training bot'))
 
-    def test_robot_follow_motor_detaches_before_native_ragdoll_starts(self):
+    def test_death_box_replaces_corpse_at_its_visible_torso(self):
         target = self.target()
-        target.filter = SimpleNamespace(followTarget=object())
+        target.position = (12.0, 5.0, -8.0)
+        target.roleName = 'Bot 07'
+        bone = SimpleNamespace(position=(12.8, 5.2, -9.1))
+        target.getAvatarModel = lambda: SimpleNamespace(node=lambda name: bone)
+        spawn_box = Mock(side_effect=lambda *args, **kwargs: self.assertNotIn(42, self.entities))
+        self.state['spawn_local_death_box'] = spawn_box
+        self.commands.attackWithRayWeapon(0, (), (), (), 1, 42, 1 << 5, ())
+        self.callbacks.assert_called_once()
+        delay, drop_cb = self.callbacks.call_args.args
+        self.assertEqual(delay, 2.0)
+        target.position = (80.0, 40.0, -50.0)
+        drop_cb()
+        drop_cb()
+        spawn_box.assert_called_once_with(42, bone.position, name='Bot 07', round_id=None, preferred_weapon=None)
+
+    def test_invalid_corpse_pose_falls_back_to_last_living_position(self):
+        target = self.target()
+        target.position = (12.0, 5.0, -8.0)
+        target.getAvatarModel = lambda: SimpleNamespace(
+            node=lambda name: SimpleNamespace(position=(0.0, 0.0, 0.0)))
+        spawn_box = self.state['spawn_local_death_box'] = Mock()
+        self.state['defeat_local_enemy'](42)
+        target.position = (0.0, 0.0, 0.0)
+        self.callbacks.call_args.args[1]()
+        self.assertEqual(spawn_box.call_args.args[1], (12.0, 5.0, -8.0))
+
+    def test_robot_follow_pose_and_actions_stop_before_native_death(self):
+        target = self.target()
+        target.position = (2.0, 5.0, -8.0)
+        pose = SimpleNamespace(translation=(1.0, 5.0, -8.0))
+        target.filter = SimpleNamespace(followTarget=pose)
         target.fireTarget = 1
-        self.state['local_targets'][42]['motion_matrix'] = target.filter.followTarget
+        target.am = SimpleNamespace(enable=True, matchActualMovement=True)
+        target.fashion = SimpleNamespace(stopAction=Mock())
+        entry = self.state['local_targets'][42]
+        entry.update(motion_matrix=pose, lerp_end=2.0)
 
         def on_death(old):
-            self.assertIsNone(target.filter.followTarget)
+            self.assertIs(target.filter.followTarget, pose)
+            self.assertEqual(pose.translation, target.position)
+            self.assertEqual(entry['lerp_end'], 0.0)
+            self.assertNotIn('motion_matrix', entry)
             self.assertEqual(target.fireTarget, 0)
+            self.assertFalse(target.am.enable)
+            target.fashion.stopAction.assert_called_once_with()
 
         target.set_lifeCode.side_effect = on_death
         self.commands.attackWithRayWeapon(0, (), (), (), 1, 42, 1 << 5, ())
@@ -172,6 +217,59 @@ class CombatBridgeTests(unittest.TestCase):
         target = self.target()
         self.commands.attackWithDestributeWeapon(0, (), (), [()], 1, [42], [1 << 5], [()])
         self.assertEqual(target.hp, 0)
+
+    def test_bullet_chip_applies_to_native_hit_damage(self):
+        target = self.target()
+        self.state['local_chip_bullet_multiplier'] = 1.06
+        self.commands.attackWithRayWeapon(0, (), (), (), 1, 42, 5 << 5, ())
+        self.assertEqual(target.hp, 5548)
+
+    def test_bullet_chip_callback_uses_real_context_without_double_buff(self):
+        from offline_chip_effects import outgoing_damage
+
+        target = self.target()
+        profile = {'bullet_damage': 0.10, 'vehicle_damage': 0.20}
+        # A stale legacy multiplier must not stack with the callback.
+        self.state['local_chip_bullet_multiplier'] = 2.0
+        self.state['chip_outgoing_damage'] = lambda damage, context=None: outgoing_damage(
+            profile, damage, context)
+        self.commands.attackWithRayWeapon(0, (), (), (), 1, 42, 5 << 5, ())
+        self.assertEqual(target.hp, 10000 - 4620)
+        self.state['local_vehicles'] = {42: {}}
+        self.commands.attackWithRayWeapon(0, (), (), (), 1, 42, 5 << 5, ())
+        self.assertEqual(target.hp, 0)  # overkill is clamped by native hp path
+
+    def test_ray_mark_accepts_direct_triple_and_reported_point_list(self):
+        target = self.target()
+        target.position = (9, 8, 7)
+        mark = self.state['chip_mark_enemy'] = Mock()
+        self.commands.attackWithRayWeapon(0, (), (), (), 1, 42, 5 << 5, (3, 4, 5))
+        mark.assert_called_once_with(42, 'bullet', (3, 4, 5))
+        mark.reset_mock()
+        self.commands.attackWithRayWeapon(0, (), (), (), 1, 42, 5 << 5, [(6, 7, 8)])
+        mark.assert_called_once_with(42, 'bullet', (6, 7, 8))
+
+    def test_chip_mark_enemy_gets_native_hit_position(self):
+        target = self.target()
+        target.position = (9, 8, 7)
+        mark = self.state['chip_mark_enemy'] = Mock()
+        self.commands.attackWithRayWeapon(0, (), (), (3, 4, 5), 1, 42, 5 << 5, ())
+        mark.assert_called_once_with(42, 'bullet', (3, 4, 5))
+        self.commands.attackWithDestributeWeapon(0, (), (), [()], 1, [42],
+                                                 [5 << 5], [(6, 7, 8)])
+        mark.assert_called_with(42, 'bullet', (6, 7, 8))
+        self.commands.attackWithRayWeapon(0, (), (), (), 1, 42, 5 << 5, ())
+        mark.assert_called_with(42, 'bullet', (9, 8, 7))
+
+    def test_real_throw_does_not_fire_local_explosion(self):
+        weapon = self.guns[0]
+        weapon.isThrow = True
+        throw = weapon.realThrowGrenade = Mock(return_value='native')
+        self.state['chip_explode'] = Mock()
+        self.install()  # install after the throwing weapon is registered
+        self.assertEqual(weapon.realThrowGrenade(), 'native')
+        throw.assert_called_once_with()
+        self.state['chip_explode'].assert_not_called()
 
     def test_unregistered_entities_do_not_take_local_target_damage(self):
         target = self.target()
