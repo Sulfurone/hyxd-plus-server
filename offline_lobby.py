@@ -12,9 +12,9 @@ import game
 import gameglobal
 
 
-BACKGROUND_TEXTURE = '../res/offline-coastal-hangar-rgba.dds'
-LEGACY_BACKGROUND_TEXTURE = '../res/offline-lobby-background.dds'
-LOBBY_WIDGETS = ('lobbyButton', 'matchLobby', 'navigationButton')
+BACKGROUND_TEXTURE = '../res/offline-lobby-background.dds'
+FALLBACK_BACKGROUND_TEXTURE = '../res/offline-coastal-hangar-rgba.dds'
+LOBBY_WIDGETS = ('lobbyButton', 'matchLobby', 'navigationButton', 'headFrame')
 COMBAT_WIDGETS = ('latencyInfo', 'pressKeyF', 'equipmentInfo', 'tacticalBattle',
                   'playerPose', 'aimCross', 'playerBlood', 'holdBreath', 'compass',
                   'littleMap', 'teamFrame', 'teamIndicator', 'aliveInfo', 'beHitHelp',
@@ -203,7 +203,7 @@ def show_character_preview(player, state, log, active, position, outfit, wear_pr
 def show_background(state, log):
     if state.get('lobby_background') is not None:
         return
-    texture = next((name for name in (BACKGROUND_TEXTURE, LEGACY_BACKGROUND_TEXTURE)
+    texture = next((name for name in (BACKGROUND_TEXTURE, FALLBACK_BACKGROUND_TEXTURE)
                     if ResMgr.fileExist(name)), None)
     if texture is None:
         return
@@ -211,16 +211,15 @@ def show_background(state, log):
     background.position = (0, 0, 0.5)
     background.size = (2, 2)
     background.materialFX = 'SOLID'
-    if texture == LEGACY_BACKGROUND_TEXTURE:
-        top, right = 23.0 / 1040.0, 0.985
-        background.mapping = ((0.0, top), (0.0, 1.0), (right, 1.0), (right, top))
-    else:
-        width, height = GUI.screenResolution()[:2]
-        aspect = width / float(max(1, height))
-        # Cover the viewport with a centered crop, keeping the source aspect.
-        x = max(0.0, (1.0 - aspect / (16.0 / 9)) / 2)
-        y = max(0.0, (1.0 - (16.0 / 9) / max(0.1, aspect)) / 2)
-        background.mapping = ((x, y), (x, 1-y), (1-x, 1-y), (1-x, y))
+    width, height = GUI.screenResolution()[:2]
+    aspect = max(width, 1) / float(max(height, 1))
+    # The original scene capture includes the top window border and a sliver on the right.
+    top, right = (23.0 / 1040.0, 0.985) if texture == BACKGROUND_TEXTURE else (0.0, 1.0)
+    source_aspect = (1920.0 * right / (1040.0 * (1.0 - top)) if texture == BACKGROUND_TEXTURE
+                     else 16.0 / 9)
+    x = right * max(0.0, (1.0 - aspect / source_aspect) / 2.0)
+    y = (1.0 - top) * max(0.0, (1.0 - source_aspect / aspect) / 2.0)
+    background.mapping = ((x, top + y), (x, 1.0 - y), (right - x, 1.0 - y), (right - x, top + y))
     state['lobby_background'] = background
 
     def display(attempts=20):
@@ -283,6 +282,7 @@ def install(player, state, log):
     ui = gameglobal.rds.ui
     character_bg = ui.characterBg
     detail = ui.characterDetail
+    head_frame = ui.headFrame
     character_tabs = character_bg._getTabList.im_func.func_globals['uiConst']
     character_scope = {}
     execfile('I:/hyxd/hyp/_local_server/offline_character_ui.py', character_scope)
@@ -297,15 +297,13 @@ def install(player, state, log):
     def in_character_page():
         return in_lobby() and state.get('lobby_character_page', False)
 
-    def preview_active():
-        return in_lobby() and (not in_character_page()
-                               or character_bg.currentTabIndex != character_tabs.TAB_CHIP_IDX)
-
     def preview_position():
         if not in_character_page():
-            return -0.02
+            return 0.08
         if character_bg.currentTabIndex == character_tabs.TAB_WAREHOUSE_IDX:
             return 0.46
+        if character_bg.currentTabIndex == character_tabs.TAB_CHIP_IDX:
+            return 0.34
         return 0.54
 
     combat = player.clientEquipsAndInv.loadAmmo.im_func.func_globals['combatconst']
@@ -322,7 +320,7 @@ def install(player, state, log):
         draft = draft or {}
         outfit = tuple((slot, draft.get(slot, getattr(player.battleAspect, field)))
                        for slot, field in sorted(wear_props.items()))
-        show_character_preview(player, state, log, preview_active, preview_position,
+        show_character_preview(player, state, log, in_lobby, preview_position,
                                outfit, wear_props, char_res, const_mod, client_const)
 
     def rotate_preview(delta_x, width):
@@ -541,13 +539,35 @@ def install(player, state, log):
         for name in ('rankBtn', 'marketBtn', 'boxBtn'):
             btn = getattr(proxy.widget, name, None)
             if btn is not None:
-                btn.visible = False
+                btn.visible = True
+                btn.enabled = False
+                btn.selected = False
+                btn.redPot.visible = False
+
+    def refresh_lobby_profile(proxy):
+        widget = proxy.widget
+        if widget is None:
+            return
+        widget.roleName.text = player.roleName or '本地角色'
+        widget.lvMc.lvTxt.text = str(player.lv)
+        level_table = native_head_frame.im_func.func_globals['LUD'].data
+        next_level = level_table.get(player.lv, {}).get('upExp', 0)
+        progress = widget.lvMc.expProgress
+        progress.visible = next_level > 0
+        if next_level > 0:
+            progress.maxValue = next_level
+            progress.currentValue = max(0, min(player.exp, next_level))
+        gender = getattr(player, 'realGender', 0) or player.physique.sex
+        portrait = widget.headMc.headIcon
+        portrait.fitSize = True
+        portrait.loadImage(character_tabs.REALGENDER_ICON_RES % gender)
 
     def close_character_page(proxy, event=None):
         if in_character_page():
             character_bg.hide()
             state.pop('lobby_character_page', None)
             ui.matchLobby.show()
+            head_frame.show()
             bind_lobby_drag()
             refresh_preview()
         lobby_tabs(proxy)
@@ -558,6 +578,7 @@ def install(player, state, log):
         state['lobby_character_page'] = True
         try:
             ui.matchLobby.hide()
+            head_frame.hide()
             character_bg.show(character_tabs.TAB_CHARACTERINFO_IDX)
             lobby_tabs(proxy)
             log('Local lobby character page opened')
@@ -684,13 +705,17 @@ def install(player, state, log):
     override(ui.lobbyButton, 'refreshUI', lobby_tabs, in_lobby)
     override(ui.lobbyButton, '_onLobbyBtnClick', close_character_page, in_lobby)
     override(ui.lobbyButton, '_onCharacterBtnClick', open_character_page, in_lobby)
+    native_head_frame = getattr(type(head_frame), '_hypLobbyOriginal_refreshInfo', type(head_frame).refreshInfo)
+    override(head_frame, 'refreshInfo', refresh_lobby_profile, in_lobby)
+    for btn_name in ('_onMarketBtnClick', '_onRankBtnClick', '_onBoxBtnClick'):
+        override(ui.lobbyButton, btn_name, lambda proxy, *args: None, in_lobby)
     info = ui.characterInfoPanel
     info_constants = getattr(type(info), '_hypLobbyOriginal_initSubTab', type(info).initSubTab).im_func.func_globals
     override(character_bg, 'initUI', init_character_bg, in_character_page)
     override(character_bg, 'updateAllRedPot', lambda proxy: None, in_character_page)
     character_scope['install_chip_catalog'](
         ui.chipPanel, state, log, override, in_character_page,
-        chip_scope['CHIPS'], chip_scope.get('LEVELS', (1,)))
+        chip_scope['CHIPS'], chip_scope.get('LEVELS', (1,)), refresh_preview, bind_preview_drag)
     chip_scope['install_movement'](player, state, override, lambda: not in_lobby())
     override(info, 'initSubTab', profile_subtabs, in_character_page)
     override(info, 'queryPersonalStats', lambda proxy: None, in_character_page)
@@ -760,6 +785,8 @@ def install(player, state, log):
         match.refreshInfo()
         lobby_tabs(ui.lobbyButton)
         navigation(ui.navigationButton)
+        if not in_character_page():
+            head_frame.show()
         close_proxies(COMBAT_WIDGETS)
         hide_background(state)
         show_background(state, log)

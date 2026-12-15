@@ -35,7 +35,8 @@ def fill_profile(proxy, widget, player, stats, native):
     widget.modelHit.visible = False
 
 
-def install_chip_catalog(panel, state, log, override, active, equipped_items, equip_levels):
+def install_chip_catalog(panel, state, log, override, active, equipped_items, equip_levels,
+                         refresh_preview, bind_preview_drag):
     cls = type(panel)
     native_init = getattr(cls, '_hypLobbyOriginal_initUI', cls.initUI)
     native = native_init.im_func.func_globals
@@ -83,11 +84,6 @@ def install_chip_catalog(panel, state, log, override, active, equipped_items, eq
                 row.opMc.visible = False
                 desc = rows[item, tier]['desc'].strip().replace('\n', '<br/>')
                 row.descMc.htmlText = ('<font color="#e7d3a7">%s</font>' if tier == level else '%s') % desc
-        art = proxy.localChipPreview
-        art.visible = bool(item)
-        if item:
-            fill_slot(art.slot, item, level)
-            art.lvIcon.gotoAndStop('level%d' % level)
 
     def select(proxy, item, level):
         if item != 0 and item not in catalog:
@@ -113,21 +109,7 @@ def install_chip_catalog(panel, state, log, override, active, equipped_items, eq
         if proxy.selectItemId not in catalog:
             proxy.selectItemId = 0
         proxy.selectLevel = state.get('local_chip_selected_level', 1)
-        art = widget.getInstByClsName('ChipPanel_ChipItem')
-        art.gotoAndStop('type1')
-        art.chipName.visible = False
-        art.unlockTxt.visible = False
-        art.lvUpIcon.visible = False
-        art.mouseEnabled = False
-        art.mouseChildren = False
-        hit = widget.chipHit
-        scale = min(hit.width / max(1.0, art.width), hit.height / max(1.0, art.height)) * 0.8
-        art.scaleX = art.scaleY = scale
-        art.x = hit.x + (hit.width - art.width) / 2.0
-        art.y = hit.y + (hit.height - art.height) / 2.0
-        widget.addChild(art)
-        proxy.localChipPreview = art
-        hit.visible = False
+        bind_preview_drag(proxy, widget.chipHit)
         widget.videoBtn.visible = False
 
         def on_select(*args):
@@ -179,6 +161,7 @@ def install_chip_catalog(panel, state, log, override, active, equipped_items, eq
             proxy.localChipHandlers.append(handler)
             getattr(widget, 'lv%dMc' % level).addEventListener(events.MOUSE_CLICK, handler, False, 0, True)
         refresh(proxy)
+        refresh_preview()
         log('Local chip catalog opened items=%d' % len(catalog))
 
     def close_panel(proxy):
@@ -186,7 +169,7 @@ def install_chip_catalog(panel, state, log, override, active, equipped_items, eq
         proxy.selectItemId = None
         proxy.selectLevel = None
         proxy.selectItem = None
-        proxy.localChipPreview = None
+        proxy.localProfileRotate = None
         proxy.localChipHandlers = []
 
     override(panel, 'initPanel', init_panel, active)

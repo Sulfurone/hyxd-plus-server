@@ -138,6 +138,147 @@ class CombatBridgeTests(unittest.TestCase):
         self.original_reload.assert_called_once_with(2)
         self.assertEqual(self.guns[0].bulletCnt, 1)
 
+    def test_scope_camera_uses_the_first_person_anchors_before_the_model_swap(self):
+        native_camera, native_center, native_shot = object(), object(), object()
+        update_telescope = Mock()
+
+        class WeaponModel:
+            weaponID = 10208
+            entityID = 42
+
+            def getIronSightCameraNode(self):
+                return native_camera
+
+            def getIronSightCenterNode(self):
+                return native_center
+
+            def getIronSightNearPlane(self):
+                return 0.2
+
+            def playShotAction(self):
+                return native_shot
+
+            def updateTelescopeModelVisible(self):
+                return update_telescope()
+
+        weapon = WeaponModel()
+        weapon.playConfigAction = Mock()
+        offsets = {}
+        self.player.id = 42
+        self.player.equipState = SimpleNamespace(isIronSightState=True)
+        matrix = Mock(side_effect=lambda node: node.modelMatrix)
+        self.bridge.install_local_optics(SimpleNamespace(WeaponModel=WeaponModel,
+            clientConst=SimpleNamespace(IRON_SIGHT_CAMERA_OFFSET_DICT=offsets),
+            combatconst=SimpleNamespace(EQUIPMENT_SUBSLOT_TELESCOPE=2, EQUIPMENT_SUBSLOT_TELE_SECOND=7),
+            Math=SimpleNamespace(Matrix=matrix)))
+        normal_optic = SimpleNamespace(itemId=21102, part=2, model=Mock())
+        weapon.getTelescope = lambda: normal_optic
+        weapon_camera = SimpleNamespace(modelPos=2, useOffset=True)
+        weapon_sight = SimpleNamespace(modelMatrix=object())
+        weapon.model = SimpleNamespace(node={'HP_camera': weapon_camera, 'HP_sight': weapon_sight}.__getitem__)
+        scoped = SimpleNamespace(model=None)
+        weapon.getIronSightAccessory = Mock(return_value=scoped)
+
+        self.assertIs(weapon.getIronSightCameraNode(), weapon_camera)
+        self.assertFalse(weapon_camera.useOffset)
+        self.assertIsNone(weapon.getIronSightCenterNode())
+        self.assertEqual(offsets, {})
+
+        optic_camera = Mock(position=5, applyPoint=Mock(return_value=(1, 2, 3)))
+        optic_sight = Mock()
+        native_nodes = {'HP_camera': SimpleNamespace(modelMatrix=optic_camera),
+                        'HP_sight': SimpleNamespace(modelMatrix=optic_sight)}
+        scoped.model = SimpleNamespace(node=native_nodes.__getitem__)
+        self.assertIs(weapon.getIronSightCameraNode(), native_camera)
+        self.assertEqual(offsets, {(10208, 21102): 3})
+        optic_sight.invert.assert_called_once()
+        self.assertEqual([call.args[0] for call in optic_camera.postMultiply.call_args_list],
+                         [optic_sight, weapon_sight.modelMatrix])
+        self.assertEqual(weapon.getIronSightCenterNode().pos, (1, 2, 3))
+        optic_camera.applyPoint.assert_called_once_with((0, 0, 0.03))
+        normal_optic.model.node.assert_not_called()
+        self.assertEqual(weapon.getIronSightNearPlane(), 0.2)
+        self.assertIs(weapon.playShotAction(), native_shot)
+
+        for item_id, depth in ((21002, 0.122008), (21101, 0.117092)):
+            with self.subTest(item_id=item_id):
+                normal_optic.itemId = item_id
+                self.assertIs(weapon.getIronSightCameraNode(), native_camera)
+                self.assertEqual(offsets[(10208, item_id)], 3)
+                optic_camera.applyPoint.return_value = (item_id, 2, 3)
+                self.assertEqual(weapon.getIronSightCenterNode().pos, (item_id, 2, 3))
+                optic_camera.applyPoint.assert_called_with((0, 0, depth))
+                self.assertEqual(weapon.getIronSightNearPlane(), 0.03)
+                weapon.playConfigAction.reset_mock()
+                weapon.playShotAction()
+                weapon.playConfigAction.assert_called_once_with('gunShotAction')
+
+        bone_name, lens_point = self.bridge.OPTIC_LENS_CENTERS[(10208, 21101)]
+        lens = object()
+        aligned_camera = object()
+        bone = Mock(applyPoint=Mock(return_value=lens))
+        native_nodes[bone_name] = SimpleNamespace(modelMatrix=bone)
+        view = Mock(applyPoint=Mock(return_value=SimpleNamespace(x=0.01, y=0.02, z=0.117092)))
+        matrix.side_effect = lambda node: view if node is optic_camera else node.modelMatrix
+        optic_camera.applyPoint.return_value = aligned_camera
+        del offsets[(10208, 21101)]
+        self.assertIs(weapon.getIronSightCameraNode(), native_camera)
+        view.applyPoint.assert_called_once_with(lens)
+        x, y, setback = optic_camera.applyPoint.call_args.args[0]
+        self.assertEqual((x, y), (0.01, 0.02))
+        self.assertAlmostEqual(setback, -0.062908)
+        self.assertIs(optic_camera.translation, aligned_camera)
+        self.assertIs(weapon.getIronSightCenterNode().pos, lens)
+        bone.applyPoint.assert_called_with(lens_point)
+
+        native_nodes['HP_center'] = object()
+        self.assertIs(weapon.getIronSightCenterNode().pos, lens)
+        del native_nodes[bone_name]
+        self.assertIs(weapon.getIronSightCenterNode(), native_nodes['HP_center'])
+
+        weapon.playConfigAction.reset_mock()
+        self.player.equipState.isIronSightState = False
+        self.assertIs(weapon.playShotAction(), native_shot)
+        self.player.equipState.isIronSightState = True
+        weapon.entityID = 43
+        self.assertIs(weapon.playShotAction(), native_shot)
+        weapon.entityID = 42
+        normal_optic.itemId = 21001
+        self.assertIs(weapon.getIronSightCameraNode(), native_camera)
+        self.assertIs(weapon.getIronSightCenterNode(), native_center)
+        self.assertEqual(weapon.getIronSightNearPlane(), 0.2)
+        self.assertIs(weapon.playShotAction(), native_shot)
+        weapon.playConfigAction.assert_not_called()
+
+        weapon.weaponID = self.bridge.M16_ID
+        normal_optic.itemId = self.bridge.HOLOGRAPHIC_SIGHT_ID
+        scoped.itemId = normal_optic.itemId
+        bone_name, lens_point = self.bridge.OPTIC_LENS_CENTERS[self.bridge.M16_HOLOGRAPHIC]
+        native_nodes[bone_name] = SimpleNamespace(modelMatrix=bone)
+        self.assertIs(weapon.getIronSightCameraNode(), native_camera)
+        self.assertIn(self.bridge.M16_HOLOGRAPHIC, offsets)
+        optic_camera.applyPoint.assert_called_with((0.01, 0.02, 0.0))
+        self.assertIs(weapon.getIronSightCenterNode().pos, lens)
+        bone.applyPoint.assert_called_with(lens_point)
+        self.assertEqual(weapon.getIronSightNearPlane(), 0.2)
+        self.assertIs(weapon.playShotAction(), native_shot)
+
+        stock_sight = SimpleNamespace(itemId=0, model=Mock())
+        accessory_models = {2: normal_optic, 7: stock_sight}
+        weapon.getNormalAccessory = accessory_models.get
+        weapon.getIronSightAccessory = {2: scoped}.get
+        weapon.updateTelescopeModelVisible()
+        update_telescope.assert_called_once_with()
+        stock_sight.model.visible.assert_called_once_with(False)
+        normal_optic.model.visible.assert_not_called()
+        stock_sight.model.visible.reset_mock()
+        self.player.equipState.isIronSightState = False
+        weapon.updateTelescopeModelVisible()
+        self.player.equipState.isIronSightState = True
+        normal_optic.itemId = 21101
+        weapon.updateTelescopeModelVisible()
+        stock_sight.model.visible.assert_not_called()
+
     def target(self):
         target = SimpleNamespace(hp=10000, lifeCode=0, set_hp=Mock(), set_lifeCode=Mock())
         target.isDead = lambda: target.lifeCode == 2

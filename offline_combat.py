@@ -10,6 +10,167 @@ import BigWorld
 import gameglobal
 
 
+M16_ID = 10201
+AUG_ID = 10208
+HOLOGRAPHIC_SIGHT_ID = 21002
+M16_HOLOGRAPHIC = (M16_ID, HOLOGRAPHIC_SIGHT_ID)
+# Optical-axis fallback distances for the native sight models.
+OPTIC_CENTER_DEPTHS = {
+    (AUG_ID, HOLOGRAPHIC_SIGHT_ID): 0.122008,
+    (AUG_ID, 21101): 0.117092,
+    (AUG_ID, 21102): 0.03,
+    M16_HOLOGRAPHIC: 0.110018,
+}
+# Bind-pose centers of the holographic glass and AUG 2x rear opening.
+OPTIC_LENS_CENTERS = {
+    (AUG_ID, HOLOGRAPHIC_SIGHT_ID): (
+        'HP_sightBlendBone21002_10208_jm', (0.05223546, 0.19322627, 0.00026567)),
+    (AUG_ID, 21101): ('HP_sightBlendBone21101_10208_jm', (0.050, 0.19123, 0.00081732)),
+    M16_HOLOGRAPHIC: ('HP_sightBlendBone21002_10201_jm', (0.07985, 0.18946, 0.000005)),
+}
+AUG_OPTIC_NEAR_PLANE = 0.03
+AUG_MIN_OPTIC_EYE_RELIEF = 0.18
+
+
+class SightCenter(object):
+    def __init__(self, position):
+        self.pos = position
+
+
+def install_local_optics(model_module):
+    model_class = model_module.WeaponModel
+    camera = getattr(model_class, '_hypOriginalGetIronSightCameraNode', model_class.getIronSightCameraNode)
+    center = getattr(model_class, '_hypOriginalGetIronSightCenterNode', model_class.getIronSightCenterNode)
+    near_plane = getattr(model_class, '_hypOriginalGetIronSightNearPlane', model_class.getIronSightNearPlane)
+    shot = getattr(model_class, '_hypOriginalPlayShotAction', model_class.playShotAction)
+    telescope_visible = getattr(model_class, '_hypOriginalUpdateTelescopeModelVisible',
+                                model_class.updateTelescopeModelVisible)
+    model_class._hypOriginalGetIronSightCameraNode = camera
+    model_class._hypOriginalGetIronSightCenterNode = center
+    model_class._hypOriginalGetIronSightNearPlane = near_plane
+    model_class._hypOriginalPlayShotAction = shot
+    model_class._hypOriginalUpdateTelescopeModelVisible = telescope_visible
+    offsets = model_module.clientConst.IRON_SIGHT_CAMERA_OFFSET_DICT
+    for key in OPTIC_CENTER_DEPTHS:
+        offsets.pop(key, None)
+
+    def local_optic(weapon_model):
+        owner = BigWorld.player()
+        if (not gameglobal.isOffline or owner is None or weapon_model.entityID != owner.id
+                or weapon_model.weaponID not in (AUG_ID, M16_ID)):
+            return None
+        optic = weapon_model.getTelescope()
+        if optic is not None and (weapon_model.weaponID, optic.itemId) in OPTIC_CENTER_DEPTHS:
+            return optic
+
+    def lens_position(model, key, model_space=False):
+        lens = OPTIC_LENS_CENTERS.get(key)
+        if lens is None:
+            return None
+        try:
+            bone = model.node(lens[0])
+        except (AttributeError, LookupError, ValueError, RuntimeError):
+            return None
+        if bone is not None:
+            matrix = bone.modelMatrix if model_space else model_module.Math.Matrix(bone)
+            return matrix.applyPoint(lens[1])
+
+    def camera_node(weapon_model):
+        optic = local_optic(weapon_model)
+        if optic is None or weapon_model.model is None:
+            return camera(weapon_model)
+        key = (weapon_model.weaponID, optic.itemId)
+        if key in offsets:
+            return camera(weapon_model)
+        scoped = weapon_model.getIronSightAccessory(optic.part)
+        node = weapon_model.model.node('HP_camera')
+        if scoped is None or scoped.model is None:
+            node.useOffset = False
+            return node
+        # The normal sight uses different anchors. Calibrate against the
+        # first-person optic even when the camera asks before the model swap.
+        optic_sight = scoped.model.node('HP_sight').modelMatrix
+        optic_sight.invert()
+        optic_camera = scoped.model.node('HP_camera').modelMatrix
+        lens = lens_position(scoped.model, key, model_space=True)
+        if lens is not None:
+            view = model_module.Math.Matrix(optic_camera)
+            view.invert()
+            relative = view.applyPoint(lens)
+            setback = 0.0
+            if weapon_model.weaponID == AUG_ID:
+                setback = min(0.0, relative.z - AUG_MIN_OPTIC_EYE_RELIEF)
+            optic_camera.translation = optic_camera.applyPoint((relative.x, relative.y, setback))
+        optic_camera.postMultiply(optic_sight)
+        optic_camera.postMultiply(weapon_model.model.node('HP_sight').modelMatrix)
+        offsets[key] = optic_camera.position - node.modelPos
+        return camera(weapon_model)
+
+    def center_node(weapon_model):
+        optic = local_optic(weapon_model)
+        if optic is None:
+            return center(weapon_model)
+        scoped = weapon_model.getIronSightAccessory(optic.part)
+        if scoped is None or scoped.model is None:
+            return None
+        key = (weapon_model.weaponID, optic.itemId)
+        # Use the same optical point as the camera offset, including during recoil.
+        lens = lens_position(scoped.model, key)
+        if lens is not None:
+            return SightCenter(lens)
+        try:
+            node = scoped.model.node('HP_center')
+        except (AttributeError, LookupError, ValueError, RuntimeError):
+            node = None
+        if node is not None:
+            return node
+        # Follow the first-person optic's moving camera node during recoil.
+        camera_matrix = model_module.Math.Matrix(scoped.model.node('HP_camera'))
+        return SightCenter(camera_matrix.applyPoint((0, 0, OPTIC_CENTER_DEPTHS[key])))
+
+    def scope_near_plane(weapon_model):
+        distance = near_plane(weapon_model)
+        optic = local_optic(weapon_model)
+        if (optic is not None and weapon_model.weaponID == AUG_ID
+                and (AUG_ID, optic.itemId) in OPTIC_LENS_CENTERS):
+            return min(distance, AUG_OPTIC_NEAR_PLANE)
+        return distance
+
+    def play_shot(weapon_model):
+        optic = local_optic(weapon_model)
+        if (optic is not None and weapon_model.weaponID == AUG_ID
+                and (AUG_ID, optic.itemId) in OPTIC_LENS_CENTERS
+                and BigWorld.player().equipState.isIronSightState):
+            # Limit housing movement with the AUG's shorter weapon clip.
+            # The native view recoil runs separately.
+            return weapon_model.playConfigAction('gunShotAction')
+        return shot(weapon_model)
+
+    def update_telescope_visible(weapon_model):
+        result = telescope_visible(weapon_model)
+        if weapon_model.weaponID != M16_ID:
+            return result
+        optic = local_optic(weapon_model)
+        if optic is None or not BigWorld.player().equipState.isIronSightState:
+            return result
+        scoped = weapon_model.getIronSightAccessory(optic.part)
+        if scoped is None or scoped.model is None:
+            return result
+        slots = model_module.combatconst
+        for part in (slots.EQUIPMENT_SUBSLOT_TELESCOPE, slots.EQUIPMENT_SUBSLOT_TELE_SECOND):
+            for accessory in (weapon_model.getNormalAccessory(part), weapon_model.getIronSightAccessory(part)):
+                # Item 0 in a telescope slot uses the factory rear sight for this gun.
+                if accessory is not None and accessory.itemId == 0 and accessory.model is not None:
+                    accessory.model.visible(False)
+        return result
+
+    model_class.getIronSightCameraNode = camera_node
+    model_class.getIronSightCenterNode = center_node
+    model_class.getIronSightNearPlane = scope_near_plane
+    model_class.playShotAction = play_shot
+    model_class.updateTelescopeModelVisible = update_telescope_visible
+
+
 def install(player, state, log):
     weapons = getattr(player, 'equipWeapons', {})
     inventory = player.clientEquipsAndInv
@@ -148,6 +309,11 @@ def install(player, state, log):
         return result
 
     command_module.reloadActiveWeapon = reload_active_weapon
+
+    model_module = next((module for name, module in sys.modules.items()
+                         if name.lower().endswith('helpers.weaponmodel')), None)
+    if model_module is not None:
+        install_local_optics(model_module)
 
     # Any native melee attack command discovered at runtime uses the real
     # interval callback; no API name is assumed.
